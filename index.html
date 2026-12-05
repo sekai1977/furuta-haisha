@@ -238,6 +238,8 @@ const pn=id=>{const p=P(id);if(!p)return '（退団）';const f=F(p.fid);return 
 const kidsLabel=fid=>kidsOf(fid).map(p=>p.name).join('・');
 const appUrl=()=>S.D.settings.appUrl||location.href.split('#')[0].split('?')[0];
 const admin=()=>S.role==='admin';
+const guest=()=>S.role==='guest';
+const G=id=>(S.D.guests||[]).find(g=>g.id===id);
 const parentView=()=>!admin()||S.mode==='parent';
 
 function stats(mid){
@@ -276,7 +278,7 @@ function matchHead(m){
 
 /* はじめの画面 */
 function vLogin(){
- return `<section class="pad"><h2 style="margin-bottom:8px">はじめに</h2><p>チームの合言葉を入れてください。合言葉は役員さんからのLINEに書いてあります。</p><form id="loginForm"><label class="lab" for="code">合言葉</label><input type="text" id="code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.code)}"><button class="btn" type="submit">はじめる</button></form>${S.err?`<div class="alert ng" style="margin-top:12px">${esc(S.err)}</div>`:''}</section>`;
+ return `<section class="pad"><h2 style="margin-bottom:8px">はじめに</h2><p>合言葉を入れてください。合言葉は役員さんからのLINEに書いてあります。</p><p class="note">OG・コーチなど関係者の方は、関係者用の合言葉を入れてください（カレンダーが見られます）。</p><form id="loginForm"><label class="lab" for="code">合言葉</label><input type="text" id="code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.code)}"><button class="btn" type="submit">はじめる</button></form>${S.err?`<div class="alert ng" style="margin-top:12px">${esc(S.err)}</div>`:''}</section>`;
 }
 function vPick(){
  const list=S.D.families.map(f=>`<button class="opt" data-pick="${esc(f.id)}"><b>${esc(f.name)}さん</b><span class="sub">${esc(kidsLabel(f.id))}</span></button>`).join('');
@@ -312,8 +314,23 @@ function dutyMsg(y,m){
  return `【${m}月の練習当番】\n`+pr.map(e=>{const a=ymd(e.date);return `${a[1]}/${a[2]}(${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}) ${e.time||''} ${e.duty.length?e.duty.map(callOf).join('・'):'（未定）'}`.replace(/  +/g,' ');}).join('\n')+`\n都合が悪い日は、早めに役員まで連絡してください。\n▼カレンダー\n${appUrl()}`;
 }
 
+/* 関係者（OG・コーチなど）：カレンダーだけ */
+function vGuestPick(){
+ const list=(S.D.guests||[]).map(g=>`<button class="opt" data-gpick="${esc(g.id)}"><b>${esc(g.name)}さん</b></button>`).join('');
+ return `<section class="pad"><h2 style="margin-bottom:6px">お名前をえらんでください</h2><p class="note">関係者（OG・コーチなど）の方の入口です。チームの予定と練習当番が見られます。このスマホが覚えておくので、次からはえらばなくて大丈夫です。</p>${list||'<p class="empty">まだ登録されていません。役員さんに登録してもらってください。</p>'}<button class="btn sub2" style="margin-top:10px" data-logout>合言葉を入れなおす</button></section>`;
+}
+function vMe(){
+ const g=G(S.me)||{};
+ return `<section class="pad"><h2 style="margin-bottom:12px">${esc(g.name||'')}さん</h2><div class="box"><p style="margin:0">関係者（OG・コーチなど）として、チームのカレンダーを見ています。配車表や出欠の入力は、選手の保護者さんだけの画面です。</p></div><button class="btn sub2" data-change>名前をえらびなおす</button><button class="link" data-logout>合言葉を入れなおす</button></section>`;
+}
+function guestMatch(mt){
+ const a=ymd(mt.date);
+ return `<div class="match${mt.date<today()?' past':''}"><span class="dt">${a[1]}月<big>${a[2]}</big>${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}</span><span><span class="mt">${esc(mt.title)}</span><br><span class="sub">${[mt.place&&`会場：${esc(mt.place)}`,mt.meet&&`集合：${esc(mt.meet)}`].filter(Boolean).join('／')}</span>${mt.state==='中止'?'<br><span class="chip ng">中止</span>':''}</span></div>`;
+}
+
 /* カレンダー */
 function matchItem(mt){
+ if(guest())return guestMatch(mt);
  let chip;
  if(mt.state==='中止')chip='<span class="chip ng">中止</span>';
  else if(parentView()){const a=S.me&&S.me!=='-'?R(mt.id)[S.me]:null;chip=mt.state==='確定'?'<span class="chip ok">配車表が出ました</span>':a?'<span class="chip ok">入力済み</span>':isOpen(mt)?`<span class="chip ng">未入力・${leftText(mt)}</span>`:'<span class="chip wa">締切済み</span>';}
@@ -364,9 +381,10 @@ function vGames(){
   const nc=dw===6?' sat':(dw===0||holOf(ds))?' sun':'';
   cells+=`<button class="cell${S.day===ds?' sel':''}${ds===t?' today':''}${ds<t?' past':''}" data-day="${ds}" aria-label="${md(ds)}"><span class="n${nc}">${d}</span>${cellTags(ds)}</button>`;
  }
- const legend=`<div class="legend"><span><i class="tg pr">9-12</i>練習</span><span><i class="tg du">当番</i>当番</span>${parentView()?'<span><i class="tg du me">わが家</i>わが家の当番</span>':''}<span><i class="tg gm">試合</i>配車あり</span><span><i class="tg ev">大会</i>大会・行事</span><span><i class="tg hol">祝日</i>祝日</span></div>`;
+ const legend=`<div class="legend"><span><i class="tg pr">9-12</i>練習</span><span><i class="tg du">当番</i>当番</span>${parentView()&&!guest()?'<span><i class="tg du me">わが家</i>わが家の当番</span>':''}<span><i class="tg gm">試合</i>${guest()?'試合':'配車あり'}</span><span><i class="tg ev">大会</i>大会・行事</span><span><i class="tg hol">祝日</i>祝日</span></div>`;
  let extra='';
- if(parentView()){
+ if(guest()){}
+ else if(parentView()){
   const me=S.me&&S.me!=='-'?S.me:'';
   if(me){const mine=EVS().filter(e=>e.kind==='練習'&&e.date>=t&&e.duty.includes(me)).sort((a,b)=>a.date<b.date?-1:1);
    extra=`<section class="pad" style="padding-top:0"><div class="mybox"><div class="sub">${esc(fname(me))}さんの練習当番</div>${mine.length?mine.map(e=>`<div>${md(e.date)} ${esc(e.time||'')}</div>`).join(''):'<div class="sub">これからの当番はまだありません</div>'}</div></section>`;}
@@ -378,7 +396,7 @@ function vGames(){
  const from=addDays(t,-14);
  const ms=S.D.matches.filter(x=>x.date>=from).sort((a,b)=>a.date<b.date?-1:1);
  const add=parentView()?'':'<button class="btn gr" data-newmatch style="margin-bottom:14px">＋ 試合を追加する</button>';
- return `<section class="pad"><div class="calhead"><button class="ic" data-cal="-1" aria-label="前の月">‹</button><h2>${y}年${m}月</h2><button class="ic" data-cal="1" aria-label="次の月">›</button></div><div class="mcal">${cells}</div>${legend}</section>${dayDetail(S.day)}${extra}<section class="pad" style="padding-top:0"><h3>これからの試合（配車あり）</h3>${add}${ms.map(matchItem).join('')||'<p class="empty">まだ試合が登録されていません。</p>'}</section>`;
+ return `<section class="pad"><div class="calhead"><button class="ic" data-cal="-1" aria-label="前の月">‹</button><h2>${y}年${m}月</h2><button class="ic" data-cal="1" aria-label="次の月">›</button></div><div class="mcal">${cells}</div>${legend}</section>${dayDetail(S.day)}${extra}<section class="pad" style="padding-top:0"><h3>${guest()?'これからの試合':'これからの試合（配車あり）'}</h3>${add}${ms.map(matchItem).join('')||'<p class="empty">まだ試合が登録されていません。</p>'}</section>`;
 }
 
 /* 保護者の入力 */
@@ -475,7 +493,7 @@ function vReg(){
  if(!parentView()){
   const rows=S.D.families.map(f=>`<tr><td data-l="家庭">${esc(f.name)}さん</td><td data-l="子ども">${kidsOf(f.id).map(k=>`${esc(k.name)}${k.grade?`(${k.grade}年)`:''}`).join('・')}</td><td data-l="車" class="num">${f.seats>0?`${esc(f.carType||'車')} ${f.seats}人`:'なし'}</td><td data-l="車出し" class="num">${f.count}回</td><td data-l="当番" class="num">${f.noDuty?'なし':f.duty+'回'}</td><td data-l=""><button class="link" data-editfam="${esc(f.id)}">直す</button></td></tr>`).join('');
   const st=S.D.settings;
-  return `<section class="pad"><h2 style="margin-bottom:12px">家庭の登録</h2><button class="btn gr" data-editfam="" style="margin-bottom:12px">＋ 家庭を追加する</button><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>子ども</th><th>車</th><th>車出し</th><th>当番</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">乗れる人数は運転手さんを除いた子どもの人数です。車出しの回数は確定した配車表から、当番の回数は練習の当番から、いつも数え直しています。</p></section><section class="pad"><h2 style="margin-bottom:8px">決まりごと</h2><div class="box"><div class="row"><span>ふだんの締切</span><b>試合の${st.dlDays}日前の${st.dlHour}時</b></div><div class="row"><span>お知らせメール</span><b>締切の${st.ntDays}日前の${st.ntHour}時</b></div><div class="row"><span>メールの宛先</span><b>${esc(st.adminMail||'未設定')}</b></div><div class="row"><span>今季の始まり</span><b>${st.season?md(st.season):'未設定（全部数える）'}</b></div></div><button class="btn sub2" data-editset>決まりごとを直す</button>${out}</section>`;
+  return `<section class="pad"><h2 style="margin-bottom:12px">家庭の登録</h2><button class="btn gr" data-editfam="" style="margin-bottom:12px">＋ 家庭を追加する</button><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>子ども</th><th>車</th><th>車出し</th><th>当番</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">乗れる人数は運転手さんを除いた子どもの人数です。車出しの回数は確定した配車表から、当番の回数は練習の当番から、いつも数え直しています。</p></section><section class="pad"><h2 style="margin-bottom:8px">関係者（OG・コーチなど）</h2><p class="note" style="margin-top:0">登録した人は「関係者の合言葉」で入って、カレンダーだけ見られます。配車表・出欠・子どもの名前は見えません。合言葉はスプレッドシートの「設定」シートにあります。</p><button class="btn gr" data-editguest="" style="margin-bottom:12px">＋ 関係者を追加する</button>${(S.D.guests||[]).map(g=>`<div class="row"><span><b>${esc(g.name)}さん</b> <span class="sub">${esc(g.note||'')}</span></span><button class="link" data-editguest="${esc(g.id)}">直す</button></div>`).join('')||'<p class="empty">まだ登録がありません。</p>'}</section><section class="pad"><h2 style="margin-bottom:8px">決まりごと</h2><div class="box"><div class="row"><span>ふだんの締切</span><b>試合の${st.dlDays}日前の${st.dlHour}時</b></div><div class="row"><span>お知らせメール</span><b>締切の${st.ntDays}日前の${st.ntHour}時</b></div><div class="row"><span>メールの宛先</span><b>${esc(st.adminMail||'未設定')}</b></div><div class="row"><span>今季の始まり</span><b>${st.season?md(st.season):'未設定（全部数える）'}</b></div></div><button class="btn sub2" data-editset>決まりごとを直す</button>${out}</section>`;
  }
  if(!S.me||S.me==='-')return `<section class="pad"><p>家庭がえらばれていません。</p><button class="btn sub2" data-change>家庭をえらぶ</button>${out}</section>`;
  const f=F(S.me);
@@ -497,6 +515,9 @@ function vEdit(){
   const fams=dutyFams().slice().sort((a,b)=>(a.duty-b.duty)||(a.lastDuty<b.lastDuty?-1:a.lastDuty>b.lastDuty?1:0));
   const picks=isPr?`<div class="box" style="margin-top:14px"><h3>当番</h3><div class="row" style="padding-top:0"><b>当番の人数</b><span class="step"><button data-nstep="-1" aria-label="1家庭へらす">−</button><output>${e.need}</output><button data-nstep="1" aria-label="1家庭ふやす">＋</button></span></div><p class="note" style="margin:0 0 8px">押して当番をえらびます（${e.duty.length}/${e.need}）。いっぱいのときに押すと入れかわります。今季の当番回数が少ない順です。</p><div class="picks">${fams.map(f=>`<button class="${e.duty.includes(f.id)?'yes':''}" data-dt="${esc(f.id)}" aria-pressed="${e.duty.includes(f.id)}">${esc(f.nick||f.name)}<small>今季${f.duty}回</small></button>`).join('')||'<p class="empty">当番に入れる家庭がありません。</p>'}</div><p class="note">月ごとの自動の組み方は、カレンダーの下の「練習当番」からできます。</p></div>`:'';
   return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'予定を直す':'予定を足す'}</h2><label class="lab">種類</label><div class="seg3">${['練習','大会','イベント'].map(k=>`<button class="${e.kind===k?'yes':''}" data-kind="${k}" aria-pressed="${e.kind===k}">${k}</button>`).join('')}</div><label class="lab" for="e_date">日付</label><input type="date" id="e_date" data-f="date" value="${esc(e.date)}"><label class="lab" for="e_title">名前</label><input type="text" id="e_title" data-f="title" maxlength="40" value="${esc(e.title)}" placeholder="${isPr?'練習':'例：近県大会、クリスマス会'}"><div class="two"><div><label class="lab" for="e_time">時間</label><input type="text" id="e_time" data-f="time" maxlength="20" value="${esc(e.time)}" placeholder="例：9-12"></div><div><label class="lab" for="e_place">場所</label><input type="text" id="e_place" data-f="place" maxlength="60" value="${esc(e.place)}" placeholder="例：古田小"></div></div>${picks}<label class="lab" for="e_memo">メモ（なくてもOK）</label><textarea id="e_memo" data-f="memo" maxlength="200" placeholder="例：雨のときは中止。持ち物は水筒">${esc(e.memo)}</textarea><button class="btn" data-saveev>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delev>${S.confirm==='delev'?'もう一度押すと消します':'この予定を消す'}</button>`:''}<p class="note">配車がいる試合は、カレンダーの「＋ 試合を足す」から入れてください。</p></section>`;
+ }
+ if(e.type==='guest'){
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'関係者を直す':'関係者を追加する'}</h2><label class="lab" for="g_name">名前</label><input type="text" id="g_name" data-f="name" maxlength="20" value="${esc(e.name)}" placeholder="例：山本"><label class="lab" for="g_note">ひとこと（なくてもOK）</label><input type="text" id="g_note" data-f="note" maxlength="30" value="${esc(e.note)}" placeholder="例：OG保護者、コーチ"><p class="note">子どもや車の登録はありません。この人はカレンダーだけ見られます。</p><button class="btn" data-saveguest>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delguest>${S.confirm==='delguest'?'もう一度押すと外します':'一覧から外す'}</button>`:''}</section>`;
  }
  if(e.type==='bulk'){
   const dates=bulkDates(e);const has=ds=>EVS().some(x=>x.kind==='練習'&&x.date===ds);
@@ -526,6 +547,16 @@ function render(){
  if(!API){$('main').innerHTML='<section class="pad"><div class="alert wa">このアプリはまだ準備中です（つなぎ先が設定されていません）。</div></section>';return;}
  if(!S.D){$('modes').hidden=true;$('who').hidden=true;$('tabs').hidden=true;main.innerHTML=vLogin();return;}
  $('team').textContent=S.D.settings.team||'古田スマイルスパークス';
+ if(guest()){
+  if(S.me&&!G(S.me)){S.me='';ls.set('me','');}
+  if(!S.me){$('modes').hidden=true;$('who').hidden=true;$('tabs').hidden=true;main.innerHTML=vGuestPick();return;}
+  $('modes').hidden=true;$('who').hidden=false;$('whoName').textContent=`${G(S.me).name}さん（関係者）`;
+  if(S.tab!=='games'&&S.tab!=='me')S.tab='games';
+  $('tabs').hidden=false;$('tabs').style.gridTemplateColumns='repeat(2,1fr)';
+  $('tabs').innerHTML=[['games','カレンダー'],['me','設定']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}><span><svg viewBox="0 0 24 24">${ICONS[k==='me'?'reg':k]}</svg></span>${l}</button>`).join('');
+  main.innerHTML=S.tab==='me'?vMe():vGames();return;
+ }
+ $('tabs').style.gridTemplateColumns='';
  if(S.me&&S.me!=='-'&&!F(S.me)){S.me='';ls.set('me','');}
  if(S.me==='-'&&!admin()){S.me='';ls.set('me','');}
  if(!admin())S.mode='parent';
@@ -576,10 +607,11 @@ $('app').addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&
 $('app').addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-close]');if(!b||b.disabled)return;const ds=b.dataset;
  const wasConfirm=S.confirm;
- if(!('gen' in ds)&&!('state' in ds)&&!('delfam' in ds)&&!('delev' in ds)&&ds.duty!=='redo')S.confirm='';
+ if(!('gen' in ds)&&!('state' in ds)&&!('delfam' in ds)&&!('delev' in ds)&&!('delguest' in ds)&&ds.duty!=='redo')S.confirm='';
  if('close' in ds){if(e.target===b||b.tagName==='BUTTON'){S.sheet=null;render();}return;}
  if(ds.mode){S.mode=ds.mode;ls.set('mode',S.mode);S.draft=null;S.edit=null;render();return;}
  if(ds.tab){S.tab=ds.tab;S.draft=null;S.reg=null;S.edit=null;render();scrollTo(0,0);return;}
+ if(ds.gpick){S.me=ds.gpick;ls.set('me',S.me);S.tab='games';render();return;}
  if('pick' in ds){S.me=ds.pick;ls.set('me',S.me);S.draft=null;S.reg=null;S.tab='games';await run('load');return;}
  if('change' in ds){S.me='';ls.set('me','');S.edit=null;render();return;}
  if('logout' in ds){S.code='';S.me='';S.D=null;ls.set('code','');ls.set('me','');render();return;}
@@ -635,6 +667,9 @@ $('app').addEventListener('click',async e=>{
  if(ds.fstep){S.edit.seats=Math.max(1,Math.min(9,S.edit.seats+ +ds.fstep));render();return;}
  if('savefam' in ds){const e2=S.edit;if(!e2.name.trim()){toast('名字を入れてください');return;}const j=await run('saveFamily',{family:{id:e2.id,name:e2.name,carType:e2.has?e2.carType:'',seats:e2.has?e2.seats:0,nick:e2.nick,noDuty:e2.noDuty,adj:+e2.adj||0,dutyAdj:+e2.dutyAdj||0},players:e2.kids.filter(k=>k.name.trim())},'保存しました');if(j){S.edit=null;render();}return;}
  if('delfam' in ds){if(wasConfirm!=='delfam'){S.confirm='delfam';render();return;}S.confirm='';const j=await run('removeFamily',{id:S.edit.id},'退団にしました');if(j){S.edit=null;render();}return;}
+ if('editguest' in ds){const g=ds.editguest?G(ds.editguest):null;S.edit={type:'guest',id:g?g.id:'',name:g?g.name:'',note:g?g.note||'':''};render();scrollTo(0,0);return;}
+ if('saveguest' in ds){const e2=S.edit;if(!e2.name.trim()){toast('名前を入れてください');return;}const j=await run('saveGuest',{guest:{id:e2.id,name:e2.name,note:e2.note}},'保存しました');if(j){S.edit=null;render();}return;}
+ if('delguest' in ds){if(wasConfirm!=='delguest'){S.confirm='delguest';render();return;}S.confirm='';const j=await run('removeGuest',{id:S.edit.id},'外しました');if(j){S.edit=null;render();}return;}
  if('editset' in ds){const st=S.D.settings;S.edit={type:'settings',dlDays:st.dlDays,dlHour:st.dlHour,ntDays:st.ntDays,ntHour:st.ntHour,adminMail:st.adminMail||'',appUrl:st.appUrl||'',season:st.season||''};render();scrollTo(0,0);return;}
  if('saveset' in ds){const e2=S.edit;const j=await run('saveSettings',{settings:{dlDays:+e2.dlDays,dlHour:+e2.dlHour,ntDays:+e2.ntDays,ntHour:+e2.ntHour,adminMail:e2.adminMail,appUrl:e2.appUrl,season:e2.season}},'保存しました');if(j){S.edit=null;render();}return;}
  if(wasConfirm!==S.confirm)render();
