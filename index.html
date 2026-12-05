@@ -248,7 +248,7 @@ function vLogin(){
 }
 function vPick(){
  const list=S.D.families.map(f=>`<button class="opt" data-pick="${esc(f.id)}"><b>${esc(f.name)}さん</b><span class="sub">${esc(kidsLabel(f.id))}</span></button>`).join('');
- return `<section class="pad"><h2 style="margin-bottom:6px">ご家庭をえらんでください</h2><p class="note">このスマホが覚えておくので、次からはえらばなくて大丈夫です。</p>${list||'<p class="empty">まだ家庭が登録されていません。役員さんに登録してもらってください。</p>'}${admin()?'<button class="btn sub2" data-pick="-">家庭をえらばずに役員として使う</button>':''}</section>`;
+ return `<section class="pad"><h2 style="margin-bottom:6px">ご家庭をえらんでください</h2><p class="note">このスマホが覚えておくので、次からはえらばなくて大丈夫です。</p>${list||'<p class="empty">まだ家庭が登録されていません。役員さんに登録してもらってください。</p>'}${admin()?'<p class="note" style="margin-top:14px">役員さんも保護者のときは、ご自分の家庭をえらんでください。上の「保護者の画面／役員さんの画面」で切りかえられます。（自分の家庭がまだ無いときは、下のボタンで入って「登録」から家庭を足し、上の「変更」で自分の家庭をえらびなおします）</p><button class="btn sub2" data-pick="-">家庭をえらばずに役員として使う</button>':''}</section>`;
 }
 
 /* 試合 */
