@@ -142,6 +142,37 @@ input[type=date],input[type=time],input[type=number],input[type=email],input[typ
 .past{opacity:.6}
 .link{background:none;border:0;color:var(--green);text-decoration:underline;padding:8px 0;min-height:44px;font-weight:700}
 .danger{color:var(--ball)}
+/* 札つきカレンダー（月曜はじまり） */
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -10px}
+.mcal .wd{font-size:12px;color:var(--mute);text-align:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.mcal .wd.sat{color:#1c64d6}.mcal .wd.sun{color:var(--ball)}
+.cell{min-height:76px;border:0;border-bottom:1px solid var(--line);background:none;padding:3px 1px 5px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:center}
+.cell.blank{background:none}
+.cell.sel{background:var(--soft)}
+.cell .n{font-size:13px;line-height:22px;width:22px;height:22px;margin:0 auto 1px;border-radius:50%}
+.cell .n.sat{color:#1c64d6}.cell .n.sun{color:var(--ball)}
+.cell.today .n{background:#1c64d6;color:#fff;font-weight:700}
+.cell.past{opacity:.55}
+.tg{display:block;font-style:normal;font-size:10px;line-height:15px;border-radius:3px;padding:0 2px;white-space:nowrap;overflow:hidden;font-weight:700}
+.tg.pr{background:light-dark(#e3f5ea,#163322);color:light-dark(#1d8a4c,#7fd8a3)}
+.tg.du{background:light-dark(#fde7ee,#3a1a24);color:light-dark(#d6336c,#ff8fb4)}
+.tg.du.me{background:light-dark(#d6336c,#ff8fb4);color:light-dark(#fff,#2a0d17)}
+.tg.du.emp{background:none;border:1px dashed light-dark(#d6336c,#ff8fb4)}
+.tg.ev{background:light-dark(#ffe3e3,#3d1717);color:light-dark(#c92a2a,#ff8a8a)}
+.tg.gm{background:light-dark(#e03131,#ff6b6b);color:light-dark(#fff,#2a0b0b)}
+.tg.gm.x{background:light-dark(#adb5bd,#495057);text-decoration:line-through}
+.tg.hol{background:light-dark(#868e96,#495057);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0 0;font-size:12px;color:var(--mute)}
+.legend .tg{display:inline-block;margin-right:3px;vertical-align:1px}
+.evbox .kind{font:800 15px/1.3 "M PLUS Rounded 1c",sans-serif}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3 button,.seg7 button,.picks button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:700}
+.seg7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.seg3 button.yes,.seg7 button.yes,.picks button.yes{background:var(--green);border-color:var(--green);color:var(--paper)}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks button{padding:4px 12px;min-height:40px;font-size:14px}
+.picks button small{display:block;font-size:11px;font-weight:400;opacity:.8}
+.picks button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -162,7 +193,8 @@ input[type=date],input[type=time],input[type=number],input[type=email],input[typ
     <h2>使い方</h2>
     <ol>
       <li><b>はじめの1回</b>チームの合言葉を入れて、自分の家庭をえらびます。次からはスマホが覚えています。</li>
-      <li><b>試合ごとに入力</b>「試合」から日にちを押して、子どもの参加と車を出せるかを入れて送ります。締切までは何度でも直せます。</li>
+      <li><b>カレンダー</b>練習の時間と当番、大会や行事が一目でわかります。濃いピンクはわが家の当番の日です。</li>
+      <li><b>試合ごとに入力</b>「カレンダー」から試合を押して、子どもの参加と車を出せるかを入れて送ります。締切までは何度でも直せます。</li>
       <li><b>配車表を見る</b>締切のあと役員さんが確定すると「配車表」に出ます。グループLINEにも届きます。</li>
       <li><b>車の登録</b>乗せられる子どもの人数（運転手さんは別）は「登録」で直せます。</li>
     </ol>
@@ -181,7 +213,7 @@ const WD=['日','月','火','水','木','金','土'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get:k=>{try{return localStorage.getItem('fss_'+k)||'';}catch(e){return '';}},set:(k,v)=>{try{if(v)localStorage.setItem('fss_'+k,v);else localStorage.removeItem('fss_'+k);}catch(e){}}};
-const S={code:ls.get('code'),me:ls.get('me'),role:'',mode:ls.get('mode')||'parent',tab:'games',mid:'',cal:null,D:null,draft:null,reg:null,edit:null,sheet:null,confirm:'',busy:0,err:''};
+const S={code:ls.get('code'),me:ls.get('me'),role:'',mode:ls.get('mode')||'parent',tab:'games',mid:'',cal:null,day:'',D:null,draft:null,reg:null,edit:null,sheet:null,confirm:'',busy:0,err:''};
 
 /* 日付 */
 const pad=n=>String(n).padStart(2,'0');
@@ -251,34 +283,108 @@ function vPick(){
  return `<section class="pad"><h2 style="margin-bottom:6px">ご家庭をえらんでください</h2><p class="note">このスマホが覚えておくので、次からはえらばなくて大丈夫です。</p>${list||'<p class="empty">まだ家庭が登録されていません。役員さんに登録してもらってください。</p>'}${admin()?'<p class="note" style="margin-top:14px">役員さんも保護者のときは、ご自分の家庭をえらんでください。上の「保護者の画面／役員さんの画面」で切りかえられます。（自分の家庭がまだ無いときは、下のボタンで入って「登録」から家庭を足し、上の「変更」で自分の家庭をえらびなおします）</p><button class="btn sub2" data-pick="-">家庭をえらばずに役員として使う</button>':''}<button class="btn sub2" style="margin-top:10px" data-logout>合言葉を入れなおす</button></section>`;
 }
 
-/* 試合 */
+/* 祝日（振替休日・国民の休日つき） */
+const HOL={};
+function holidays(y){
+ if(HOL[y])return HOL[y];
+ const o={},k=(m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+ const nth=(m,n)=>{const f=new Date(y,m-1,1).getDay();return 1+((8-f)%7)+(n-1)*7;};
+ [[1,1,'元日'],[2,11,'建国記念の日'],[2,23,'天皇誕生日'],[4,29,'昭和の日'],[5,3,'憲法記念日'],[5,4,'みどりの日'],[5,5,'こどもの日'],[8,11,'山の日'],[11,3,'文化の日'],[11,23,'勤労感謝の日']].forEach(([m,d,n])=>o[k(m,d)]=n);
+ o[k(1,nth(1,2))]='成人の日';o[k(7,nth(7,3))]='海の日';o[k(9,nth(9,3))]='敬老の日';o[k(10,nth(10,2))]='スポーツの日';
+ const q=Math.floor((y-1980)/4);o[k(3,Math.floor(20.8431+0.242194*(y-1980)-q))]='春分の日';o[k(9,Math.floor(23.2488+0.242194*(y-1980)-q))]='秋分の日';
+ Object.keys(o).sort().forEach(s=>{const a=ymd(s);if(new Date(a[0],a[1]-1,a[2]).getDay()===0){let d=addDays(s,1);while(o[d])d=addDays(d,1);o[d]='振替休日';}});
+ Object.keys(o).forEach(s=>{const d=addDays(s,2);if(o[d]&&!o[addDays(s,1)]&&new Date(...ymd(addDays(s,1)).map((v,i)=>i===1?v-1:v)).getDay()!==0)o[addDays(s,1)]='国民の休日';});
+ return HOL[y]=o;
+}
+const holOf=s=>{const a=ymd(s);return a?holidays(a[0])[s]||'':'';};
+
+/* 予定と当番 */
+const EVS=()=>S.D.events||[];
+const E=id=>EVS().find(e=>e.id===id);
+const nickOf=id=>{const f=F(id);return f?(f.nick||f.name):'（退団）';};
+const callOf=id=>{const f=F(id);return f?(f.nick||`${f.name}さん`):'（退団）';};
+const dutyFams=()=>S.D.families.filter(f=>!f.noDuty&&kidsOf(f.id).length);
+const KIND_ORDER={'大会':0,'イベント':1,'練習':2};
+const evsOn=ds=>EVS().filter(e=>e.date===ds).sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]);
+const monthKey=(y,m)=>`${y}-${pad(m)}`;
+function dutyMsg(y,m){
+ const pr=EVS().filter(e=>e.kind==='練習'&&e.date.startsWith(monthKey(y,m))).sort((a,b)=>a.date<b.date?-1:1);
+ return `【${m}月の練習当番】\n`+pr.map(e=>{const a=ymd(e.date);return `${a[1]}/${a[2]}(${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}) ${e.time||''} ${e.duty.length?e.duty.map(callOf).join('・'):'（未定）'}`.replace(/  +/g,' ');}).join('\n')+`\n都合が悪い日は、早めに役員まで連絡してください。\n▼カレンダー\n${appUrl()}`;
+}
+
+/* カレンダー */
+function matchItem(mt){
+ let chip;
+ if(mt.state==='中止')chip='<span class="chip ng">中止</span>';
+ else if(parentView()){const a=S.me&&S.me!=='-'?R(mt.id)[S.me]:null;chip=mt.state==='確定'?'<span class="chip ok">配車表が出ました</span>':a?'<span class="chip ok">入力済み</span>':isOpen(mt)?`<span class="chip ng">未入力・${leftText(mt)}</span>`:'<span class="chip wa">締切済み</span>';}
+ else{const s=stats(mt.id);chip=`<span class="chip ${s.pend.length?'wa':'ok'}">回答 ${s.ans}/${s.total}家庭</span> <span class="chip ${mt.state==='下書き'?'wa':'ok'}">${mt.state==='受付中'?leftText(mt):mt.state==='下書き'?'配車表の確認待ち':'配車確定'}</span>`;}
+ const a=ymd(mt.date);
+ return `<button class="match${S.mid===mt.id?' sel':''}${mt.date<today()?' past':''}" data-m="${esc(mt.id)}"><span class="dt">${a[1]}月<big>${a[2]}</big>${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}</span><span><span class="mt">${esc(mt.title)}</span><br><span class="sub">${esc(mt.place)}</span><br>${chip}</span></button>`;
+}
+function cellTags(ds){
+ const me=parentView()&&S.me&&S.me!=='-'?S.me:'';let h='';
+ const hol=holOf(ds);if(hol)h+=`<i class="tg hol">${esc(hol)}</i>`;
+ const evs=evsOn(ds);
+ evs.filter(e=>e.kind!=='練習').forEach(e=>{h+=`<i class="tg ev">${esc(e.title)}</i>`;});
+ S.D.matches.filter(x=>x.date===ds).forEach(mt=>{h+=`<i class="tg gm${mt.state==='中止'?' x':''}">${mt.state==='中止'?'中止 ':''}${esc(mt.title)}</i>`;});
+ evs.filter(e=>e.kind==='練習').forEach(e=>{
+  h+=`<i class="tg pr">${esc(e.time||'練習')}</i>`;
+  e.duty.forEach(id=>{h+=`<i class="tg du${id===me?' me':''}">${esc(nickOf(id))}</i>`;});
+  if(!parentView()&&e.duty.length<e.need)h+='<i class="tg du emp">当番?</i>';
+ });
+ return h;
+}
+function dayDetail(ds){
+ const me=S.me&&S.me!=='-'?S.me:'';const hol=holOf(ds);
+ let h='';
+ evsOn(ds).forEach(e=>{
+  const edit=parentView()?'':`<button class="link" data-editev="${esc(e.id)}">直す</button>`;
+  const where=[e.time,e.place].filter(Boolean).map(esc).join('・');
+  if(e.kind==='練習'){
+   const names=e.duty.length?e.duty.map(id=>`<b>${esc(callOf(id))}</b>`).join('・'):'<span class="sub">まだ決まっていません</span>';
+   const mine=me&&e.duty.includes(me);
+   h+=`<div class="box evbox"><div class="row" style="padding-top:0"><span><span class="kind">${esc(e.title)}</span> <span class="sub">${where}</span></span>${edit}</div><div>当番：${names}${e.need>1?` <span class="sub">（${e.need}家庭）</span>`:''}</div>${mine&&parentView()?'<div class="alert ng" style="margin:8px 0 0">この日はあなたの家が当番です</div>':''}${e.memo?`<p class="note" style="margin:6px 0 0">${esc(e.memo)}</p>`:''}</div>`;
+  }else{
+   h+=`<div class="box evbox"><div class="row" style="padding-top:0"><span><span class="tg ev" style="display:inline-block">${esc(e.kind)}</span> <span class="kind">${esc(e.title)}</span></span>${edit}</div>${where?`<div class="sub">${where}</div>`:''}${e.memo?`<p class="note" style="margin:6px 0 0">${esc(e.memo)}</p>`:''}</div>`;
+  }
+ });
+ S.D.matches.filter(x=>x.date===ds).forEach(mt=>{h+=matchItem(mt);});
+ if(!h)h='<p class="empty">この日の予定はありません。</p>';
+ const add=parentView()?'':`<div class="two"><button class="btn sub2" data-newev="${ds}">＋ 予定を足す</button><button class="btn sub2" data-newmatch="${ds}">＋ 試合を足す</button></div><p class="note">練習・大会・イベントは「予定」、配車がいる試合は「試合」で足します。</p>`;
+ return `<section class="pad" id="dayd" style="padding-top:6px;scroll-margin-bottom:80px"><h3 style="margin-bottom:8px">${md(ds)}${hol?` <span class="sub">${esc(hol)}</span>`:''}</h3>${h}${add}</section>`;
+}
 function vGames(){
- if(!S.cal){const a=ymd((M(S.mid)||{}).date||today());S.cal=[a[0],a[1]];}
- const[y,m]=S.cal;const first=new Date(y,m-1,1).getDay();const days=new Date(y,m,0).getDate();const t=ymd(today());
- let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+ if(!S.cal){const a=ymd(S.day||(M(S.mid)||{}).date||today());S.cal=[a[0],a[1]];}
+ const[y,m]=S.cal;const lead=(new Date(y,m-1,1).getDay()+6)%7;const days=new Date(y,m,0).getDate();const t=today();
+ if(!S.day||!S.day.startsWith(monthKey(y,m)))S.day=t.startsWith(monthKey(y,m))?t:`${monthKey(y,m)}-01`;
+ let cells=['月','火','水','木','金','土','日'].map((w,i)=>`<span class="wd${i===5?' sat':i===6?' sun':''}">${w}</span>`).join('');
+ for(let i=0;i<lead;i++)cells+='<span class="cell blank"></span>';
  for(let d=1;d<=days;d++){
-  const ds=`${y}-${pad(m)}-${pad(d)}`;const mt=S.D.matches.find(x=>x.date===ds);
-  const dw=new Date(y,m-1,d).getDay();const td=t[0]===y&&t[1]===m&&t[2]===d;
-  cells+=mt?`<button class="day game${S.mid===mt.id?' sel':''}" data-m="${esc(mt.id)}" aria-label="${md(mt.date)} ${esc(mt.title)}">${d}</button>`:`<span class="day${td?' today':''}${dw===0?' sun':''}">${d}</span>`;
+  const ds=`${monthKey(y,m)}-${pad(d)}`;const dw=new Date(y,m-1,d).getDay();
+  const nc=dw===6?' sat':(dw===0||holOf(ds))?' sun':'';
+  cells+=`<button class="cell${S.day===ds?' sel':''}${ds===t?' today':''}${ds<t?' past':''}" data-day="${ds}" aria-label="${md(ds)}"><span class="n${nc}">${d}</span>${cellTags(ds)}</button>`;
  }
- const from=addDays(today(),-14);
+ const legend=`<div class="legend"><span><i class="tg pr">9-12</i>練習</span><span><i class="tg du">当番</i>当番</span>${parentView()?'<span><i class="tg du me">わが家</i>わが家の当番</span>':''}<span><i class="tg gm">試合</i>配車あり</span><span><i class="tg ev">大会</i>大会・行事</span><span><i class="tg hol">祝日</i>祝日</span></div>`;
+ let extra='';
+ if(parentView()){
+  const me=S.me&&S.me!=='-'?S.me:'';
+  if(me){const mine=EVS().filter(e=>e.kind==='練習'&&e.date>=t&&e.duty.includes(me)).sort((a,b)=>a.date<b.date?-1:1);
+   extra=`<section class="pad" style="padding-top:0"><div class="mybox"><div class="sub">${esc(fname(me))}さんの練習当番</div>${mine.length?mine.map(e=>`<div>${md(e.date)} ${esc(e.time||'')}</div>`).join(''):'<div class="sub">これからの当番はまだありません</div>'}</div></section>`;}
+ }else{
+  const pr=EVS().filter(e=>e.kind==='練習'&&e.date.startsWith(monthKey(y,m)));
+  const empty=pr.reduce((n,e)=>n+Math.max(0,e.need-e.duty.length),0);const filled=pr.some(e=>e.duty.length);
+  extra=`<section class="pad" style="padding-top:0"><div class="box"><h3>${m}月の練習当番</h3><p class="note" style="margin-top:0">練習${pr.length}回${pr.length?`・当番が決まっていない枠 ${empty}`:''}</p>${pr.length?`<button class="btn gr" data-duty="fill" ${empty?'':'disabled'}>空いている当番を自動で入れる</button><button class="btn sub2" data-duty="redo">${S.confirm==='redo'?'もう一度押すと全部組み直します':'この月の当番を全部組み直す'}</button>`:''}<button class="btn sub2" data-bulk>＋ 練習をまとめて追加する</button><p class="note">今季の当番回数が少ない家庭から順に入ります（同じ回数なら、前の当番が古い家庭から）。組み直すと、この月に手で入れた当番も入れかわります。「当番なし」にした家庭は入りません。入ったあと、日にちを押して「直す」で入れかえられます。</p></div>${filled?`<details class="box"><summary>グループLINEに${m}月の当番表を送る</summary>${lineBox(`${m}月の当番表`,'練習の日と当番がそのまま文になっています。',dutyMsg(y,m))}</details>`:''}</section>`;
+ }
+ const from=addDays(t,-14);
  const ms=S.D.matches.filter(x=>x.date>=from).sort((a,b)=>a.date<b.date?-1:1);
- const list=ms.map(mt=>{
-  let chip;
-  if(mt.state==='中止')chip='<span class="chip ng">中止</span>';
-  else if(parentView()){const a=S.me&&S.me!=='-'?R(mt.id)[S.me]:null;chip=mt.state==='確定'?'<span class="chip ok">配車表が出ました</span>':a?'<span class="chip ok">入力済み</span>':isOpen(mt)?`<span class="chip ng">未入力・${leftText(mt)}</span>`:'<span class="chip wa">締切済み</span>';}
-  else{const s=stats(mt.id);chip=`<span class="chip ${s.pend.length?'wa':'ok'}">回答 ${s.ans}/${s.total}家庭</span> <span class="chip ${mt.state==='確定'?'ok':mt.state==='下書き'?'wa':'ok'}">${mt.state==='受付中'?leftText(mt):mt.state==='下書き'?'配車表の確認待ち':'配車確定'}</span>`;}
-  const a=ymd(mt.date);
-  return `<button class="match${S.mid===mt.id?' sel':''}${mt.date<today()?' past':''}" data-m="${esc(mt.id)}"><span class="dt">${a[1]}月<big>${a[2]}</big>${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}</span><span><span class="mt">${esc(mt.title)}</span><br><span class="sub">${esc(mt.place)}</span><br>${chip}</span></button>`;
- }).join('');
  const add=parentView()?'':'<button class="btn gr" data-newmatch style="margin-bottom:14px">＋ 試合を追加する</button>';
- return `<section class="pad"><div class="calhead"><button class="ic" data-cal="-1" aria-label="前の月">‹</button><h2>${y}年${m}月</h2><button class="ic" data-cal="1" aria-label="次の月">›</button></div><div class="cal">${WD.map(w=>`<b>${w}</b>`).join('')}${cells}</div></section><section class="pad" style="padding-top:0"><h3>これからの試合</h3>${add}${list||'<p class="empty">まだ試合が登録されていません。</p>'}</section>`;
+ return `<section class="pad"><div class="calhead"><button class="ic" data-cal="-1" aria-label="前の月">‹</button><h2>${y}年${m}月</h2><button class="ic" data-cal="1" aria-label="次の月">›</button></div><div class="mcal">${cells}</div>${legend}</section>${dayDetail(S.day)}${extra}<section class="pad" style="padding-top:0"><h3>これからの試合（配車あり）</h3>${add}${ms.map(matchItem).join('')||'<p class="empty">まだ試合が登録されていません。</p>'}</section>`;
 }
 
 /* 保護者の入力 */
 function vInput(){
  const m=M(S.mid);
- if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ if(!m)return '<section class="pad"><p class="empty">「カレンダー」から試合をえらんでください。</p></section>';
  if(!S.me||S.me==='-')return `${matchHead(m)}<section class="pad"><p>家庭がえらばれていません。</p><button class="btn sub2" data-change>家庭をえらぶ</button></section>`;
  const f=F(S.me),a=R(m.id)[f.id],ks=kidsOf(f.id);
  if(m.state==='中止')return `${matchHead(m)}<section class="pad"><div class="alert ng">この試合は中止になりました。</div></section>`;
@@ -305,7 +411,7 @@ function lineMsg(m,pend,lack){
  return `【${md(m.date)} ${m.title}】\n参加と車出しの入力がまだのご家庭があります。締切は${md(m.deadline)}の${hm(m.deadline)}です。\n${pend.map(f=>f.name+'さん').join('・')}、入力をお願いします。`+(lack>0?`\nまた、いまのところ車の席があと${lack}人分たりません。車を出せる方はお願いします。`:'')+`\n▼入力はこちら\n${appUrl()}`;
 }
 function planMsg(m,p){
- return `【${md(m.date)} ${m.title}】\n配車表ができました。${m.meet?`集合は${m.meet}です。`:''}\n`+p.cars.filter(c=>c.kids.length).map(c=>`■${fname(c.fid)}さんの車：${c.kids.map(k=>(P(k)||{}).name||'?').join('・')}`).join('\n')+(p.short&&p.short.length?`\n■乗る車が決まっていない子：${p.short.map(k=>(P(k)||{}).name||'?').join('・')}`:'')+`\nくわしくはアプリで確認してください。\n${appUrl()}`;
+ return `【${md(m.date)} ${m.title}】\n配車表${p.edited?'を変更しました':'ができました'}。${m.meet?`集合は${m.meet}です。`:''}\n`+p.cars.filter(c=>c.kids.length).map(c=>`■${fname(c.fid)}さんの車：${c.kids.map(k=>(P(k)||{}).name||'?').join('・')}`).join('\n')+(p.short&&p.short.length?`\n■乗る車が決まっていない子：${p.short.map(k=>(P(k)||{}).name||'?').join('・')}`:'')+`\nくわしくはアプリで確認してください。\n${appUrl()}`;
 }
 function lineBox(title,note,text){
  S.msg=text;
@@ -315,7 +421,7 @@ function lineBox(title,note,text){
 /* 役員：集まり */
 function vStatus(){
  const m=M(S.mid);
- if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ if(!m)return '<section class="pad"><p class="empty">「カレンダー」から試合をえらんでください。</p></section>';
  const s=stats(m.id),r=R(m.id),diff=s.seats-s.kids;
  const pend=s.pend.length?s.pend.map(f=>`<div class="row"><span><b>${esc(f.name)}さん</b> <span class="sub">${esc(kidsLabel(f.id))}</span></span><span class="chip ng">未入力</span></div>`).join(''):'<p class="empty">全家庭が入力しました。</p>';
  const all=S.D.families.filter(f=>r[f.id]).map(f=>{const a=r[f.id];const ks=kidsOf(f.id).map(k=>`${esc(k.name)}${a.kids&&a.kids[k.id]?'○':'×'}`).join(' ');const c=f.seats>0?(a.car?`出せる ${a.seats||f.seats}人`:'出せない'):'車なし';return `<tr><td data-l="家庭">${esc(f.name)}さん${a.by?'<br><span class="sub">役員が入力</span>':''}</td><td data-l="参加">${ks}</td><td data-l="車">${c}</td><td data-l="ひとこと">${esc(a.memo||'')}</td></tr>`;}).join('');
@@ -340,7 +446,7 @@ function carCard(c,edit,mineFid){
 }
 function vPlan(){
  const m=M(S.mid);
- if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ if(!m)return '<section class="pad"><p class="empty">「カレンダー」から試合をえらんでください。</p></section>';
  const p=m.plan,fixed=m.state==='確定';
  if(m.state==='中止')return `${matchHead(m)}<section class="pad"><div class="alert ng">この試合は中止になりました。</div></section>`;
  if(parentView()){
@@ -357,9 +463,9 @@ function vPlan(){
  if(!p)return `${matchHead(m)}<section class="pad"><div class="box"><h3>配車表はまだ作っていません</h3><p class="note">締切（${dlText(m)}）になったら自動で作ります。「集まり」から先に作ることもできます。</p></div></section>`;
  const s=stats(m.id);
  const warn=(p.short&&p.short.length?`<div class="alert ng">席が足りません：${p.short.map(k=>esc(pn(k))).join('、')}<br>下の予備の車を足すか、グループLINEで車を出せる人を募集してください。</div>`:'')+(s.pend.length?`<div class="alert wa">未入力の${s.pend.length}家庭（${s.pend.map(f=>esc(f.name)).join('・')}さん）は数に入っていません。</div>`:'');
- const spare=(p.spare||[]).length?`<div class="box"><h3>予備の車（今回はお休み）</h3><p class="note">今季の車出し回数が多い家庭は予備にしています。席を増やしたいときは足してください。</p>${fixed?`<p>${p.spare.map(id=>esc(fname(id))+'さん').join('・')}</p>`:p.spare.map(id=>`<button class="opt" data-add="${esc(id)}"><b>＋ ${esc(fname(id))}さんの車を使う</b><span class="sub">${seatOf(m.id,id)}人乗れる</span></button>`).join('')}</div>`:'';
- const foot=fixed?`${lineBox('グループLINEに配車表を送る','配車表がそのまま文になっています。アプリを開かない人にも伝わります。',planMsg(m,p))}<button class="btn sub2" data-unfix>確定を取り消して直す</button>`:`<button class="btn gr" data-fix>この配車表で確定する</button><button class="btn sub2" data-gen>${S.confirm==='gen'?'もう一度押すと作り直します（手で直した分は消えます）':'はじめから作り直す'}</button>`;
- return `${matchHead(m)}<section class="pad">${fixed?'<div class="alert ok">確定ずみ。保護者の画面で見られます。</div>':'<p class="note">子どもの名前を押すと、ほかの車に移せます。点線のわくは運転手さんの子です。</p>'}${warn}${p.cars.map(c=>carCard(c,!fixed,null)).join('')}${spare}${foot}</section>`;
+ const spare=(p.spare||[]).length?`<div class="box"><h3>予備の車（今回はお休み）</h3><p class="note">今季の車出し回数が多い家庭は予備にしています。席を増やしたいときは足してください。</p>${p.spare.map(id=>`<button class="opt" data-add="${esc(id)}"><b>＋ ${esc(fname(id))}さんの車を使う</b><span class="sub">${seatOf(m.id,id)}人乗れる</span></button>`).join('')}</div>`:'';
+ const foot=fixed?`${lineBox(p.edited?'グループLINEに変更後の配車表を送る':'グループLINEに配車表を送る',p.edited?`確定のあとで直しました（${esc(p.edited)}）。変わったことを伝えましょう。`:'配車表がそのまま文になっています。アプリを開かない人にも伝わります。',planMsg(m,p))}<button class="btn sub2" data-unfix>確定を取り消して下書きにもどす</button>`:`<button class="btn gr" data-fix>この配車表で確定する</button><button class="btn sub2" data-gen>${S.confirm==='gen'?'もう一度押すと作り直します（手で直した分は消えます）':'はじめから作り直す'}</button>`;
+ return `${matchHead(m)}<section class="pad">${fixed?'<div class="alert ok">確定ずみ。保護者の画面で見られます。確定のままでも直せて、直すとすぐ保護者の画面に出ます（車出し回数も数え直します）。</div>':''}<p class="note">子どもの名前を押すと、ほかの車に移せます。点線のわくは運転手さんの子です。</p>${warn}${p.cars.map(c=>carCard(c,true,null)).join('')}${spare}${foot}</section>`;
 }
 function seatOf(mid,fid){const a=R(mid)[fid];const f=F(fid)||{};return (a&&a.seats)||f.seats||1;}
 
@@ -367,9 +473,9 @@ function seatOf(mid,fid){const a=R(mid)[fid];const f=F(fid)||{};return (a&&a.sea
 function vReg(){
  const out=`<button class="link" data-logout>合言葉を入れなおす</button>`;
  if(!parentView()){
-  const rows=S.D.families.map(f=>`<tr><td data-l="家庭">${esc(f.name)}さん</td><td data-l="子ども">${kidsOf(f.id).map(k=>`${esc(k.name)}${k.grade?`(${k.grade}年)`:''}`).join('・')}</td><td data-l="車" class="num">${f.seats>0?`${esc(f.carType||'車')} ${f.seats}人`:'なし'}</td><td data-l="車出し" class="num">${f.count}回</td><td data-l=""><button class="link" data-editfam="${esc(f.id)}">直す</button></td></tr>`).join('');
+  const rows=S.D.families.map(f=>`<tr><td data-l="家庭">${esc(f.name)}さん</td><td data-l="子ども">${kidsOf(f.id).map(k=>`${esc(k.name)}${k.grade?`(${k.grade}年)`:''}`).join('・')}</td><td data-l="車" class="num">${f.seats>0?`${esc(f.carType||'車')} ${f.seats}人`:'なし'}</td><td data-l="車出し" class="num">${f.count}回</td><td data-l="当番" class="num">${f.noDuty?'なし':f.duty+'回'}</td><td data-l=""><button class="link" data-editfam="${esc(f.id)}">直す</button></td></tr>`).join('');
   const st=S.D.settings;
-  return `<section class="pad"><h2 style="margin-bottom:12px">家庭の登録</h2><button class="btn gr" data-editfam="" style="margin-bottom:12px">＋ 家庭を追加する</button><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>子ども</th><th>車</th><th>車出し</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">乗れる人数は運転手さんを除いた子どもの人数です。車出しの回数は確定のたびに数えます。</p></section><section class="pad"><h2 style="margin-bottom:8px">決まりごと</h2><div class="box"><div class="row"><span>ふだんの締切</span><b>試合の${st.dlDays}日前の${st.dlHour}時</b></div><div class="row"><span>お知らせメール</span><b>締切の${st.ntDays}日前の${st.ntHour}時</b></div><div class="row"><span>メールの宛先</span><b>${esc(st.adminMail||'未設定')}</b></div></div><button class="btn sub2" data-editset>決まりごとを直す</button>${out}</section>`;
+  return `<section class="pad"><h2 style="margin-bottom:12px">家庭の登録</h2><button class="btn gr" data-editfam="" style="margin-bottom:12px">＋ 家庭を追加する</button><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>子ども</th><th>車</th><th>車出し</th><th>当番</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">乗れる人数は運転手さんを除いた子どもの人数です。車出しの回数は確定した配車表から、当番の回数は練習の当番から、いつも数え直しています。</p></section><section class="pad"><h2 style="margin-bottom:8px">決まりごと</h2><div class="box"><div class="row"><span>ふだんの締切</span><b>試合の${st.dlDays}日前の${st.dlHour}時</b></div><div class="row"><span>お知らせメール</span><b>締切の${st.ntDays}日前の${st.ntHour}時</b></div><div class="row"><span>メールの宛先</span><b>${esc(st.adminMail||'未設定')}</b></div><div class="row"><span>今季の始まり</span><b>${st.season?md(st.season):'未設定（全部数える）'}</b></div></div><button class="btn sub2" data-editset>決まりごとを直す</button>${out}</section>`;
  }
  if(!S.me||S.me==='-')return `<section class="pad"><p>家庭がえらばれていません。</p><button class="btn sub2" data-change>家庭をえらぶ</button>${out}</section>`;
  const f=F(S.me);
@@ -379,17 +485,33 @@ function vReg(){
 }
 
 /* 役員の入力フォーム */
+function bulkDates(e){
+ const out=[];const days=new Date(e.y,e.m,0).getDate();
+ for(let d=1;d<=days;d++){const ds=`${monthKey(e.y,e.m)}-${pad(d)}`;const w=(new Date(e.y,e.m-1,d).getDay()+6)%7;if(e.wds[w])out.push(ds);}
+ return out;
+}
 function vEdit(){
  const e=S.edit;
+ if(e.type==='event'){
+  const isPr=e.kind==='練習';
+  const fams=dutyFams().slice().sort((a,b)=>(a.duty-b.duty)||(a.lastDuty<b.lastDuty?-1:a.lastDuty>b.lastDuty?1:0));
+  const picks=isPr?`<div class="box" style="margin-top:14px"><h3>当番</h3><div class="row" style="padding-top:0"><b>当番の人数</b><span class="step"><button data-nstep="-1" aria-label="1家庭へらす">−</button><output>${e.need}</output><button data-nstep="1" aria-label="1家庭ふやす">＋</button></span></div><p class="note" style="margin:0 0 8px">押して当番をえらびます（${e.duty.length}/${e.need}）。いっぱいのときに押すと入れかわります。今季の当番回数が少ない順です。</p><div class="picks">${fams.map(f=>`<button class="${e.duty.includes(f.id)?'yes':''}" data-dt="${esc(f.id)}" aria-pressed="${e.duty.includes(f.id)}">${esc(f.nick||f.name)}<small>今季${f.duty}回</small></button>`).join('')||'<p class="empty">当番に入れる家庭がありません。</p>'}</div><p class="note">月ごとの自動の組み方は、カレンダーの下の「練習当番」からできます。</p></div>`:'';
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'予定を直す':'予定を足す'}</h2><label class="lab">種類</label><div class="seg3">${['練習','大会','イベント'].map(k=>`<button class="${e.kind===k?'yes':''}" data-kind="${k}" aria-pressed="${e.kind===k}">${k}</button>`).join('')}</div><label class="lab" for="e_date">日付</label><input type="date" id="e_date" data-f="date" value="${esc(e.date)}"><label class="lab" for="e_title">名前</label><input type="text" id="e_title" data-f="title" maxlength="40" value="${esc(e.title)}" placeholder="${isPr?'練習':'例：近県大会、クリスマス会'}"><div class="two"><div><label class="lab" for="e_time">時間</label><input type="text" id="e_time" data-f="time" maxlength="20" value="${esc(e.time)}" placeholder="例：9-12"></div><div><label class="lab" for="e_place">場所</label><input type="text" id="e_place" data-f="place" maxlength="60" value="${esc(e.place)}" placeholder="例：古田小"></div></div>${picks}<label class="lab" for="e_memo">メモ（なくてもOK）</label><textarea id="e_memo" data-f="memo" maxlength="200" placeholder="例：雨のときは中止。持ち物は水筒">${esc(e.memo)}</textarea><button class="btn" data-saveev>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delev>${S.confirm==='delev'?'もう一度押すと消します':'この予定を消す'}</button>`:''}<p class="note">配車がいる試合は、カレンダーの「＋ 試合を足す」から入れてください。</p></section>`;
+ }
+ if(e.type==='bulk'){
+  const dates=bulkDates(e);const has=ds=>EVS().some(x=>x.kind==='練習'&&x.date===ds);
+  const chosen=dates.filter(ds=>!e.off[ds]&&!has(ds));
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.m}月の練習をまとめて追加</h2><label class="lab">曜日</label><div class="seg7">${['月','火','水','木','金','土','日'].map((w,i)=>`<button class="${e.wds[i]?'yes':''}" data-wd="${i}" aria-pressed="${!!e.wds[i]}">${w}</button>`).join('')}</div><div class="two"><div><label class="lab" for="b_time">時間</label><input type="text" id="b_time" data-f="time" maxlength="20" value="${esc(e.time)}" placeholder="例：9-12"></div><div><label class="lab" for="b_place">場所</label><input type="text" id="b_place" data-f="place" maxlength="60" value="${esc(e.place)}" placeholder="例：古田小"></div></div><div class="row"><b>当番の人数</b><span class="step"><button data-nstep="-1" aria-label="1家庭へらす">−</button><output>${e.need}</output><button data-nstep="1" aria-label="1家庭ふやす">＋</button></span></div><label class="lab">追加する日（押すと外せます）</label><div class="picks">${dates.map(ds=>{const a=ymd(ds);const dis=has(ds);const on=!dis&&!e.off[ds];return `<button class="${on?'yes':''}" data-bd="${ds}" ${dis?'disabled':''} aria-pressed="${on}">${a[1]}/${a[2]}<small>${dis?'入力済み':WD[new Date(a[0],a[1]-1,a[2]).getDay()]+(holOf(ds)?'・祝':'')}</small></button>`;}).join('')||'<p class="empty">曜日をえらんでください。</p>'}</div><button class="btn" data-savebulk ${chosen.length?'':'disabled'}>${chosen.length}日の練習を追加する</button><button class="btn sub2" data-cancel>やめる</button><p class="note">時間がちがう日は、追加したあとに日にちを押して「直す」で変えられます。</p></section>`;
+ }
  if(e.type==='match'){
   return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'試合の内容を直す':'試合を追加する'}</h2><label class="lab" for="f_date">日付</label><input type="date" id="f_date" data-f="date" value="${esc(e.date)}"><label class="lab" for="f_title">試合名</label><input type="text" id="f_title" data-f="title" maxlength="60" value="${esc(e.title)}" placeholder="例：冬季リーグ 第3戦"><label class="lab" for="f_place">会場</label><input type="text" id="f_place" data-f="place" maxlength="60" value="${esc(e.place)}" placeholder="例：中央公園グラウンド"><label class="lab" for="f_meet">集合</label><input type="text" id="f_meet" data-f="meet" maxlength="60" value="${esc(e.meet)}" placeholder="例：8:00 学校の正門"><div class="box" style="margin-top:14px"><h3>締切</h3><div class="two"><div><label class="lab" for="f_dld">日</label><input type="date" id="f_dld" data-f="dlDate" value="${esc(e.dlDate)}"></div><div><label class="lab" for="f_dlt">時刻</label><input type="time" id="f_dlt" data-f="dlTime" value="${esc(e.dlTime)}"></div></div><p class="note">日付を入れると、ふだんの決まり（試合の${S.D.settings.dlDays}日前の${S.D.settings.dlHour}時）が自動で入ります。試合ごとに変えられます。</p>${e.id?'<button class="btn sub2" data-extend>締切を1日のばす</button>':''}</div><button class="btn" data-savematch>保存する</button><button class="btn sub2" data-cancel>やめる</button></section>`;
  }
  if(e.type==='family'){
   const kids=e.kids.map((k,i)=>`<div class="kidrow"><input type="text" data-kf="name" data-ki="${i}" maxlength="20" value="${esc(k.name)}" placeholder="下の名前" aria-label="子どもの名前"><select class="in" data-kf="grade" data-ki="${i}" aria-label="学年">${[0,1,2,3,4,5,6].map(g=>`<option value="${g}"${+k.grade===g?' selected':''}>${g?g+'年':'学年'}</option>`).join('')}</select><button data-kdel="${i}" aria-label="この子を外す">×</button></div>`).join('');
-  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'家庭を直す':'家庭を追加する'}</h2><label class="lab" for="f_name">名字</label><input type="text" id="f_name" data-f="name" maxlength="20" value="${esc(e.name)}" placeholder="例：佐々木"><div class="box" style="margin-top:14px"><h3>子ども</h3>${kids}<button class="btn sub2" data-kadd>＋ 子どもを足す</button></div><div class="box"><h3>車</h3><div class="row"><span><b>車を出すことがある</b></span><span class="seg"><button class="${e.has?'yes':''}" data-fhas="1">ある</button><button class="${!e.has?'no':''}" data-fhas="0">ない</button></span></div>${e.has?`<label class="lab" for="f_ct">車の種類</label><input type="text" id="f_ct" data-f="carType" maxlength="30" value="${esc(e.carType)}" placeholder="例：ミニバン"><div class="row"><b>乗せられる子どもの人数</b><span class="step"><button data-fstep="-1" aria-label="1人へらす">−</button><output>${e.seats}</output><button data-fstep="1" aria-label="1人ふやす">＋</button></span></div>`:''}</div><button class="btn" data-savefam>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delfam>${S.confirm==='delfam'?'もう一度押すと退団にします':'退団にする（一覧から外す）'}</button>`:''}</section>`;
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'家庭を直す':'家庭を追加する'}</h2><label class="lab" for="f_name">名字</label><input type="text" id="f_name" data-f="name" maxlength="20" value="${esc(e.name)}" placeholder="例：佐々木"><div class="box" style="margin-top:14px"><h3>子ども</h3>${kids}<button class="btn sub2" data-kadd>＋ 子どもを足す</button></div><div class="box"><h3>車</h3><div class="row"><span><b>車を出すことがある</b></span><span class="seg"><button class="${e.has?'yes':''}" data-fhas="1">ある</button><button class="${!e.has?'no':''}" data-fhas="0">ない</button></span></div>${e.has?`<label class="lab" for="f_ct">車の種類</label><input type="text" id="f_ct" data-f="carType" maxlength="30" value="${esc(e.carType)}" placeholder="例：ミニバン"><div class="row"><b>乗せられる子どもの人数</b><span class="step"><button data-fstep="-1" aria-label="1人へらす">−</button><output>${e.seats}</output><button data-fstep="1" aria-label="1人ふやす">＋</button></span></div>`:''}</div><details class="box"${e.nick||e.noDuty||+e.adj||+e.dutyAdj?' open':''}><summary>当番・回数の設定</summary><label class="lab" for="f_nick">カレンダーでの呼び名（なくてもOK）</label><input type="text" id="f_nick" data-f="nick" maxlength="10" value="${esc(e.nick)}" placeholder="例：${esc(e.name||'佐々木')}母（空なら名字）"><div class="row"><span><b>練習の当番</b><br><span class="sub">役員さんの家などは「しない」に</span></span><span class="seg"><button class="${!e.noDuty?'yes':''}" data-fnd="0">する</button><button class="${e.noDuty?'no':''}" data-fnd="1">しない</button></span></div><div class="two"><div><label class="lab" for="f_adj">車出し回数に足す数</label><input type="number" id="f_adj" data-f="adj" min="0" max="99" value="${esc(e.adj)}"></div><div><label class="lab" for="f_dadj">当番回数に足す数</label><input type="number" id="f_dadj" data-f="dutyAdj" min="0" max="99" value="${esc(e.dutyAdj)}"></div></div><p class="note">このアプリを使う前にやった回数を入れておくと、順番に反映されます。ふだんは0のままで大丈夫です。</p></details><button class="btn" data-savefam>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delfam>${S.confirm==='delfam'?'もう一度押すと退団にします':'退団にする（一覧から外す）'}</button>`:''}</section>`;
  }
  const opt=(n,sel,lo,hi,unit)=>{let s='';for(let i=lo;i<=hi;i++)s+=`<option value="${i}"${+sel===i?' selected':''}>${i}${unit}</option>`;return s;};
- return `<section class="pad"><h2 style="margin-bottom:8px">決まりごとを直す</h2><div class="box"><h3>ふだんの締切</h3><div class="two"><div><label class="lab" for="s1">試合の</label><select class="in" id="s1" data-f="dlDays">${opt(0,e.dlDays,0,14,'日前')}</select></div><div><label class="lab" for="s2">時刻</label><select class="in" id="s2" data-f="dlHour">${opt(0,e.dlHour,0,23,'時')}</select></div></div></div><div class="box"><h3>役員さんへのお知らせメール</h3><div class="two"><div><label class="lab" for="s3">締切の</label><select class="in" id="s3" data-f="ntDays">${opt(0,e.ntDays,0,7,'日前')}</select></div><div><label class="lab" for="s4">時刻</label><select class="in" id="s4" data-f="ntHour">${opt(0,e.ntHour,0,23,'時')}</select></div></div><label class="lab" for="s5">メールの宛先（複数はカンマで区切る）</label><input type="email" id="s5" data-f="adminMail" multiple value="${esc(e.adminMail)}"><label class="lab" for="s6">アプリのURL（LINEの文に入ります）</label><input type="url" id="s6" data-f="appUrl" value="${esc(e.appUrl)}"></div><button class="btn" data-saveset>保存する</button><button class="btn sub2" data-cancel>やめる</button></section>`;
+ return `<section class="pad"><h2 style="margin-bottom:8px">決まりごとを直す</h2><div class="box"><h3>ふだんの締切</h3><div class="two"><div><label class="lab" for="s1">試合の</label><select class="in" id="s1" data-f="dlDays">${opt(0,e.dlDays,0,14,'日前')}</select></div><div><label class="lab" for="s2">時刻</label><select class="in" id="s2" data-f="dlHour">${opt(0,e.dlHour,0,23,'時')}</select></div></div></div><div class="box"><h3>役員さんへのお知らせメール</h3><div class="two"><div><label class="lab" for="s3">締切の</label><select class="in" id="s3" data-f="ntDays">${opt(0,e.ntDays,0,7,'日前')}</select></div><div><label class="lab" for="s4">時刻</label><select class="in" id="s4" data-f="ntHour">${opt(0,e.ntHour,0,23,'時')}</select></div></div><label class="lab" for="s5">メールの宛先（複数はカンマで区切る）</label><input type="email" id="s5" data-f="adminMail" multiple value="${esc(e.adminMail)}"><label class="lab" for="s6">アプリのURL（LINEの文に入ります）</label><input type="url" id="s6" data-f="appUrl" value="${esc(e.appUrl)}"></div><div class="box"><h3>今季の始まりの日</h3><input type="date" id="s7" data-f="season" value="${esc(e.season)}" aria-label="今季の始まりの日"><p class="note">この日より前の車出し・当番は回数に数えません。年度が変わったら新しい日にすると、みんな0回から数え直します。</p></div><button class="btn" data-saveset>保存する</button><button class="btn sub2" data-cancel>やめる</button></section>`;
 }
 
 /* 全体を描く */
@@ -415,7 +537,7 @@ function render(){
  $('who').hidden=false;$('whoName').textContent=S.me==='-'?'役員として使用中':`${fname(S.me)}さんのご家庭`;
  if(parentView()&&S.tab==='status')S.tab='input';
  if(!parentView()&&S.tab==='input')S.tab='status';
- const tabs=parentView()?[['games','試合'],['input','入力'],['plan','配車表'],['reg','登録']]:[['games','試合'],['status','集まり'],['plan','配車表'],['reg','登録']];
+ const tabs=parentView()?[['games','カレンダー'],['input','入力'],['plan','配車表'],['reg','登録']]:[['games','カレンダー'],['status','集まり'],['plan','配車表'],['reg','登録']];
  const unans=parentView()&&S.D.matches.some(m=>isOpen(m)&&!R(m.id)[S.me]);
  $('tabs').hidden=false;
  $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k&&!S.edit?'on':''}" ${S.tab===k?'aria-current="page"':''}><span class="${k==='input'&&unans?'dot':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>${l}</button>`).join('');
@@ -446,7 +568,7 @@ $('app').addEventListener('input',e=>{
  if(t.dataset.f&&S.edit){
   S.edit[t.dataset.f]=t.value;
   if(t.dataset.f==='dlDate'||t.dataset.f==='dlTime')S.edit.dlTouched=true;
-  if(t.dataset.f==='date'&&t.value&&!S.edit.dlTouched){S.edit.dlDate=addDays(t.value,-S.D.settings.dlDays);S.edit.dlTime=`${pad(S.D.settings.dlHour)}:00`;$('f_dld').value=S.edit.dlDate;$('f_dlt').value=S.edit.dlTime;}
+  if(S.edit.type==='match'&&t.dataset.f==='date'&&t.value&&!S.edit.dlTouched){S.edit.dlDate=addDays(t.value,-S.D.settings.dlDays);S.edit.dlTime=`${pad(S.D.settings.dlHour)}:00`;$('f_dld').value=S.edit.dlDate;$('f_dlt').value=S.edit.dlTime;}
  }
  if(t.dataset.kf&&S.edit)S.edit.kids[+t.dataset.ki][t.dataset.kf]=t.value;
 });
@@ -454,7 +576,7 @@ $('app').addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&
 $('app').addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-close]');if(!b||b.disabled)return;const ds=b.dataset;
  const wasConfirm=S.confirm;
- if(!('gen' in ds)&&!('state' in ds)&&!('delfam' in ds))S.confirm='';
+ if(!('gen' in ds)&&!('state' in ds)&&!('delfam' in ds)&&!('delev' in ds)&&ds.duty!=='redo')S.confirm='';
  if('close' in ds){if(e.target===b||b.tagName==='BUTTON'){S.sheet=null;render();}return;}
  if(ds.mode){S.mode=ds.mode;ls.set('mode',S.mode);S.draft=null;S.edit=null;render();return;}
  if(ds.tab){S.tab=ds.tab;S.draft=null;S.reg=null;S.edit=null;render();scrollTo(0,0);return;}
@@ -462,7 +584,21 @@ $('app').addEventListener('click',async e=>{
  if('change' in ds){S.me='';ls.set('me','');S.edit=null;render();return;}
  if('logout' in ds){S.code='';S.me='';S.D=null;ls.set('code','');ls.set('me','');render();return;}
  if(ds.m){S.mid=ds.m;S.draft=null;S.edit=null;S.tab=parentView()?'input':'status';render();scrollTo(0,0);return;}
- if(ds.cal){let[y,m]=S.cal;m+=+ds.cal;if(m<1){m=12;y--;}if(m>12){m=1;y++;}S.cal=[y,m];render();return;}
+ if(ds.cal){let[y,m]=S.cal;m+=+ds.cal;if(m<1){m=12;y--;}if(m>12){m=1;y++;}S.cal=[y,m];S.day='';render();return;}
+ if(ds.day){S.day=ds.day;render();const d=document.getElementById('dayd');if(d)d.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
+ /* 予定と当番 */
+ if('newev' in ds){const d=ds.newev||S.day||today();S.edit={type:'event',id:'',date:d,kind:'練習',title:'',time:'',place:'',need:1,duty:[],memo:''};render();scrollTo(0,0);return;}
+ if(ds.editev){const ev=E(ds.editev);if(!ev)return;S.edit={type:'event',id:ev.id,date:ev.date,kind:ev.kind,title:ev.title,time:ev.time,place:ev.place,need:ev.kind==='練習'?ev.need:1,duty:ev.duty.slice(),memo:ev.memo};render();scrollTo(0,0);return;}
+ if(ds.kind){S.edit.kind=ds.kind;if(ds.kind==='練習'&&!S.edit.need)S.edit.need=1;render();return;}
+ if(ds.nstep){S.edit.need=Math.max(0,Math.min(5,(+S.edit.need||0)+ +ds.nstep));render();return;}
+ if(ds.dt){const d=S.edit.duty;const i=d.indexOf(ds.dt);if(i>=0)d.splice(i,1);else{if(!S.edit.need)S.edit.need=1;if(d.length>=S.edit.need)d.pop();d.push(ds.dt);}render();return;}
+ if('saveev' in ds){const e2=S.edit;if(!e2.date){toast('日付を入れてください');return;}if(e2.kind!=='練習'&&!e2.title.trim()){toast('名前を入れてください');return;}const j=await run('saveEvent',{event:{id:e2.id,date:e2.date,kind:e2.kind,title:e2.title,time:e2.time,place:e2.place,need:e2.need,duty:e2.kind==='練習'?e2.duty:[],memo:e2.memo}},'保存しました');if(j){S.edit=null;S.day=e2.date;const a=ymd(e2.date);S.cal=[a[0],a[1]];S.tab='games';render();}return;}
+ if('delev' in ds){if(wasConfirm!=='delev'){S.confirm='delev';render();return;}S.confirm='';const j=await run('removeEvent',{id:S.edit.id},'消しました');if(j){S.edit=null;render();}return;}
+ if('bulk' in ds){const[y,m]=S.cal;S.edit={type:'bulk',y,m,wds:{5:true},time:'9-12',place:'',need:1,off:{}};render();scrollTo(0,0);return;}
+ if(ds.wd){S.edit.wds[ds.wd]=!S.edit.wds[ds.wd];render();return;}
+ if(ds.bd){S.edit.off[ds.bd]=!S.edit.off[ds.bd];render();return;}
+ if('savebulk' in ds){const e2=S.edit;const list=bulkDates(e2).filter(d=>!e2.off[d]&&!EVS().some(x=>x.kind==='練習'&&x.date===d)).map(d=>({date:d,kind:'練習',time:e2.time,place:e2.place,need:e2.need}));const j=await run('addEvents',{events:list});if(j){toast(`${j.added}日の練習を追加しました`);S.edit=null;S.tab='games';render();}return;}
+ if(ds.duty){if(ds.duty==='redo'&&wasConfirm!=='redo'){S.confirm='redo';render();return;}S.confirm='';const[y,m]=S.cal;const j=await run('assignDuty',{ym:monthKey(y,m),mode:ds.duty});if(j)toast(j.assigned?`当番を${j.assigned}枠入れました`:'入れる枠はありませんでした');return;}
  if(ds.kid){S.draft.kids[ds.kid]=ds.v==='1';render();return;}
  if(ds.car){S.draft.car=ds.car==='1';render();return;}
  if(ds.step){const f=F(S.me);S.draft.seats=Math.max(1,Math.min(9,(S.draft.seats||f.seats)+ +ds.step));render();return;}
@@ -486,20 +622,21 @@ $('app').addEventListener('click',async e=>{
  if(ds.rstep){S.reg.seats=Math.max(1,Math.min(9,S.reg.seats+ +ds.rstep));render();return;}
  if('regsave' in ds){const g=S.reg;const j=await run('saveCar',{fid:S.me,carType:g.has?g.type:'',seats:g.has?g.seats:0},'登録を保存しました');if(j){S.reg=null;render();}return;}
  /* 役員のフォーム */
- if('newmatch' in ds){const st=S.D.settings;S.edit={type:'match',id:'',date:'',title:'',place:'',meet:'',dlDate:'',dlTime:`${pad(st.dlHour)}:00`,dlTouched:false};render();scrollTo(0,0);return;}
+ if('newmatch' in ds){const st=S.D.settings;const d=ds.newmatch||'';S.edit={type:'match',id:'',date:d,title:'',place:'',meet:'',dlDate:d?addDays(d,-st.dlDays):'',dlTime:`${pad(st.dlHour)}:00`,dlTouched:false};render();scrollTo(0,0);return;}
  if('editmatch' in ds){const m=M(S.mid);S.edit={type:'match',id:m.id,date:m.date,title:m.title,place:m.place,meet:m.meet,dlDate:m.deadline.slice(0,10),dlTime:m.deadline.slice(11,16),dlTouched:true};render();scrollTo(0,0);return;}
  if('extend' in ds){if(S.edit.dlDate){S.edit.dlDate=addDays(S.edit.dlDate,1);S.edit.dlTouched=true;render();toast('締切を1日のばしました。保存を押してください');}return;}
  if('savematch' in ds){const e2=S.edit;if(!e2.date||!e2.title.trim()||!e2.dlDate||!e2.dlTime){toast('日付・試合名・締切を入れてください');return;}const j=await run('saveMatch',{match:{id:e2.id,date:e2.date,title:e2.title,place:e2.place,meet:e2.meet,deadline:`${e2.dlDate} ${e2.dlTime}`}},'保存しました');if(j){S.edit=null;S.mid=j.id||S.mid;const a=ymd(e2.date);S.cal=[a[0],a[1]];S.tab='status';render();}return;}
  if('cancel' in ds){S.edit=null;render();return;}
- if('editfam' in ds){const f=ds.editfam?F(ds.editfam):null;S.edit={type:'family',id:f?f.id:'',name:f?f.name:'',has:f?f.seats>0:false,carType:f?f.carType:'',seats:f&&f.seats>0?f.seats:4,kids:f?kidsOf(f.id).map(k=>({id:k.id,name:k.name,grade:k.grade})):[{id:'',name:'',grade:0}]};render();scrollTo(0,0);return;}
+ if('editfam' in ds){const f=ds.editfam?F(ds.editfam):null;S.edit={type:'family',id:f?f.id:'',name:f?f.name:'',nick:f?f.nick||'':'',noDuty:f?!!f.noDuty:false,adj:f?f.adj||0:0,dutyAdj:f?f.dutyAdj||0:0,has:f?f.seats>0:false,carType:f?f.carType:'',seats:f&&f.seats>0?f.seats:4,kids:f?kidsOf(f.id).map(k=>({id:k.id,name:k.name,grade:k.grade})):[{id:'',name:'',grade:0}]};render();scrollTo(0,0);return;}
  if('kadd' in ds){S.edit.kids.push({id:'',name:'',grade:0});render();return;}
  if(ds.kdel){S.edit.kids.splice(+ds.kdel,1);render();return;}
  if(ds.fhas){S.edit.has=ds.fhas==='1';render();return;}
+ if(ds.fnd){S.edit.noDuty=ds.fnd==='1';render();return;}
  if(ds.fstep){S.edit.seats=Math.max(1,Math.min(9,S.edit.seats+ +ds.fstep));render();return;}
- if('savefam' in ds){const e2=S.edit;if(!e2.name.trim()){toast('名字を入れてください');return;}const j=await run('saveFamily',{family:{id:e2.id,name:e2.name,carType:e2.has?e2.carType:'',seats:e2.has?e2.seats:0},players:e2.kids.filter(k=>k.name.trim())},'保存しました');if(j){S.edit=null;render();}return;}
+ if('savefam' in ds){const e2=S.edit;if(!e2.name.trim()){toast('名字を入れてください');return;}const j=await run('saveFamily',{family:{id:e2.id,name:e2.name,carType:e2.has?e2.carType:'',seats:e2.has?e2.seats:0,nick:e2.nick,noDuty:e2.noDuty,adj:+e2.adj||0,dutyAdj:+e2.dutyAdj||0},players:e2.kids.filter(k=>k.name.trim())},'保存しました');if(j){S.edit=null;render();}return;}
  if('delfam' in ds){if(wasConfirm!=='delfam'){S.confirm='delfam';render();return;}S.confirm='';const j=await run('removeFamily',{id:S.edit.id},'退団にしました');if(j){S.edit=null;render();}return;}
- if('editset' in ds){const st=S.D.settings;S.edit={type:'settings',dlDays:st.dlDays,dlHour:st.dlHour,ntDays:st.ntDays,ntHour:st.ntHour,adminMail:st.adminMail||'',appUrl:st.appUrl||''};render();scrollTo(0,0);return;}
- if('saveset' in ds){const e2=S.edit;const j=await run('saveSettings',{settings:{dlDays:+e2.dlDays,dlHour:+e2.dlHour,ntDays:+e2.ntDays,ntHour:+e2.ntHour,adminMail:e2.adminMail,appUrl:e2.appUrl}},'保存しました');if(j){S.edit=null;render();}return;}
+ if('editset' in ds){const st=S.D.settings;S.edit={type:'settings',dlDays:st.dlDays,dlHour:st.dlHour,ntDays:st.ntDays,ntHour:st.ntHour,adminMail:st.adminMail||'',appUrl:st.appUrl||'',season:st.season||''};render();scrollTo(0,0);return;}
+ if('saveset' in ds){const e2=S.edit;const j=await run('saveSettings',{settings:{dlDays:+e2.dlDays,dlHour:+e2.dlHour,ntDays:+e2.ntDays,ntHour:+e2.ntHour,adminMail:e2.adminMail,appUrl:e2.appUrl,season:e2.season}},'保存しました');if(j){S.edit=null;render();}return;}
  if(wasConfirm!==S.confirm)render();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.D&&!S.busy&&!S.edit&&!S.draft)api('load').then(render).catch(()=>{});});
