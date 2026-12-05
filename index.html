@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>スパークス配車</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday：保護者がLINEのリンクから開く、やさしく迷わない道具
+   IDEA 少年団の連絡帳とグラウンドの白線。芝の緑に赤いボール
+   PICTURE 道具そのもの（カレンダー、入力、席の丸が並ぶ車カード）
+   COLOUR 芝の緑の地、白い紙、赤いボールの差し色、注意は山吹
+   TYPE M PLUS Rounded 1c（見出し）＋ Zen Kaku Gothic New（本文）
+   LAYOUT PCは左にアプリ、右に試し方。スマホはアプリが全面、試し方は下 */
+:root{color-scheme:light dark;--field:light-dark(#1f7a3d,#0d2215);--paper:light-dark(#ffffff,#121b15);--ink:light-dark(#15231a,#e6eee8);--mute:light-dark(#56675b,#9cada1);--line:light-dark(#dbe5d8,#26372b);--soft:light-dark(#e9f4e6,#192b1f);--green:light-dark(#1f7a3d,#5cc983);--ball:light-dark(#d33a2b,#ff6e5e);--ballsoft:light-dark(#fdecea,#3b1c19);--warn:light-dark(#8a5300,#ffc766);--warnsoft:light-dark(#fff3d9,#36290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--field);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,400px);gap:48px;justify-content:center;align-items:start;padding:32px 16px 48px}
+.app{background:var(--paper);border-radius:28px;overflow:clip;position:relative;min-height:820px;display:flex;flex-direction:column;box-shadow:0 18px 0 -8px rgba(0,0,0,.18)}
+header.top{background:var(--field);color:#fff;padding:18px 18px 14px;border-bottom:3px solid #fff}
+.team{font:500 13px/1.3 "M PLUS Rounded 1c",sans-serif;opacity:.85}
+h1{font:800 24px/1.15 "M PLUS Rounded 1c",sans-serif;margin:2px 0 12px;letter-spacing:-.01em}
+.modes{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.18);border-radius:999px;padding:4px}
+.modes button{border:0;background:none;color:#fff;border-radius:999px;min-height:40px;font-weight:700}
+.modes button.on{background:#fff;color:#1f7a3d}
+.who{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.who select{flex:1;min-height:40px;border-radius:10px;border:0;padding:0 10px;background:#fff;color:#15231a;font-size:16px}
+main{flex:1;padding-bottom:12px}
+.pad{padding:16px 18px}
+h2{font:800 20px/1.2 "M PLUS Rounded 1c",sans-serif;margin:0}
+h3{font:800 16px/1.3 "M PLUS Rounded 1c",sans-serif;margin:4px 0 10px}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ic{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:22px;line-height:1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal b{font-size:13px;color:var(--mute);font-weight:400}
+.day{display:grid;place-items:center;height:40px;border-radius:50%;font-size:15px;border:0;background:none;padding:0}
+.day.sun{color:var(--ball)}
+.day.today{box-shadow:inset 0 0 0 2px var(--line)}
+.day.game{background:var(--soft);color:var(--green);font-weight:700;box-shadow:inset 0 0 0 2px var(--green)}
+.day.game.sel{background:var(--green);color:var(--paper)}
+.match{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px;margin-bottom:10px;align-items:center}
+.match.sel{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.dt{background:var(--soft);border-radius:12px;text-align:center;padding:6px 0;font:800 13px/1.2 "M PLUS Rounded 1c",sans-serif;color:var(--green)}
+.dt big{display:block;font-size:24px}
+.mt{font-weight:700;line-height:1.35}
+.sub{font-size:13px;color:var(--mute)}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-top:4px;white-space:nowrap}
+.ok{background:var(--soft);color:var(--green)}
+.ng{background:var(--ballsoft);color:var(--ball)}
+.wa{background:var(--warnsoft);color:var(--warn)}
+.head{background:var(--soft);padding:14px 18px}
+.head .when{font:800 20px/1.25 "M PLUS Rounded 1c",sans-serif}
+.box{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
+.row+.row{border-top:1px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1 1 200px;max-width:240px}
+.seg button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:700}
+.seg button.yes{background:var(--green);border-color:var(--green);color:var(--paper)}
+.seg button.no{background:var(--ballsoft);border-color:var(--ball);color:var(--ball)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:22px}
+.step output{font:800 26px/1 "M PLUS Rounded 1c",sans-serif;min-width:2ch;text-align:center}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--paper)}
+textarea{min-height:72px;resize:vertical}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--ball);color:#fff;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;margin-top:6px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sub2{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn.gr{background:var(--green);color:var(--paper)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.fig2{background:var(--soft);border-radius:16px;padding:12px}
+.fig2 .n{font:800 30px/1.1 "M PLUS Rounded 1c",sans-serif;white-space:nowrap}
+.fig2 .n small{font-size:15px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--green);border-radius:99px}
+.line{background:#e9edf2;border-radius:16px;padding:12px;color:#15231a}
+.bubble{background:#fff;border-radius:4px 16px 16px 16px;padding:10px 12px;font-size:14px;line-height:1.6;max-width:92%}
+.bot{font-size:12px;color:#56675b;margin-bottom:4px}
+.lk{color:#0b62c4;text-decoration:underline}
+.car{border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.car.mine{border-color:var(--ball);box-shadow:inset 0 0 0 1px var(--ball)}
+.carh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--soft);flex-wrap:wrap}
+.carh b{font:800 16px/1.3 "M PLUS Rounded 1c",sans-serif}
+.seats{display:flex;gap:4px;flex-wrap:wrap}
+.seats i{width:14px;height:14px;border-radius:50%;border:2px solid var(--green)}
+.seats i.f{background:var(--green)}
+.kids{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.kid{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:15px}
+.kid.me{background:var(--ballsoft);border-color:var(--ball);color:var(--ball)}
+.kid.drv{border-style:dashed}
+.empty{color:var(--mute);font-size:14px;padding:4px 0}
+.note{font-size:14px;color:var(--mute)}
+.alert{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.mybox{background:var(--ballsoft);border-radius:16px;padding:14px;margin-bottom:14px}
+.mybox b{font:800 18px/1.4 "M PLUS Rounded 1c",sans-serif}
+nav.tabs{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--paper);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:700;color:var(--mute);display:grid;place-items:center;gap:2px;padding:6px 0}
+nav.tabs button.on{color:var(--green)}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs .dot{position:relative}
+nav.tabs .dot::after{content:"";position:absolute;top:-2px;right:-6px;width:9px;height:9px;border-radius:50%;background:var(--ball)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet>div{background:var(--paper);width:100%;max-width:440px;max-height:80svh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px}
+.opt{display:flex;justify-content:space-between;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:48px;text-align:left}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+.toast.show{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:400}
+td.num{text-align:right;white-space:nowrap}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.notes{color:#fff;padding-top:8px}
+.notes h2{color:#fff;font-size:30px;line-height:1.15;margin-bottom:14px}
+.notes ol{padding-left:1.4em;margin:0 0 20px}
+.notes li{margin-bottom:12px}
+.notes li b{display:block;font-family:"M PLUS Rounded 1c",sans-serif}
+.notes p{margin:0 0 12px;opacity:.92}
+.notes .card{background:rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding:0;gap:0}.app{border-radius:0;min-height:100svh;box-shadow:none}.notes{padding:28px 16px 40px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+[hidden]{display:none!important}
+.lab{display:block;font-weight:700;margin:12px 0 4px}
+input[type=date],input[type=time],input[type=number],input[type=email],input[type=url],select.in{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--paper);min-height:46px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.kidrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;align-items:center;margin-bottom:8px}
+.kidrow button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:18px}
+.busy{position:fixed;inset:0;z-index:9;background:rgba(255,255,255,.25);cursor:progress}
+.busy::after{content:"";position:fixed;top:0;left:0;height:4px;width:40%;background:var(--ball);animation:slide 1s linear infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){.busy::after{animation:none;width:100%}}
+.who button{border:0;background:#fff;color:#1f7a3d;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
+.who span{flex:1;font-weight:700}
+.past{opacity:.6}
+.link{background:none;border:0;color:var(--green);text-decoration:underline;padding:8px 0;min-height:44px;font-weight:700}
+.danger{color:var(--ball)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app" id="app">
+    <header class="top">
+      <div class="team" id="team">古田スマイルスパークス</div>
+      <h1>配車と出欠</h1>
+      <div class="modes" id="modes" hidden><button data-mode="parent">保護者の画面</button><button data-mode="admin">役員さんの画面</button></div>
+      <div class="who" id="who" hidden><span id="whoName"></span><button data-change>変更</button></div>
+    </header>
+    <main id="main"><section class="pad"><p class="note">読みこみ中です…</p></section></main>
+    <nav class="tabs" id="tabs" hidden></nav>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="busy" id="busy" hidden></div>
+  </div>
+  <aside class="notes">
+    <h2>使い方</h2>
+    <ol>
+      <li><b>はじめの1回</b>チームの合言葉を入れて、自分の家庭をえらびます。次からはスマホが覚えています。</li>
+      <li><b>試合ごとに入力</b>「試合」から日にちを押して、子どもの参加と車を出せるかを入れて送ります。締切までは何度でも直せます。</li>
+      <li><b>配車表を見る</b>締切のあと役員さんが確定すると「配車表」に出ます。グループLINEにも届きます。</li>
+      <li><b>車の登録</b>乗せられる子どもの人数（運転手さんは別）は「登録」で直せます。</li>
+    </ol>
+    <div class="card"><p>わからないときは、役員さんに聞いてください。</p></div>
+  </aside>
+</div>
+<script>
+{
+/* ここに本番のGASのURLを入れる（デプロイしたウェブアプリのURL） */
+const CONFIG={API_URL:'https://script.google.com/macros/s/AKfycbzBCWsvyHMmBWrwJI3vXAKOR4JS5lmHf5FYk4f0NHDiEi65W8dZzBauZiShGickID1i/exec'};
+
+const qs=new URLSearchParams(location.search);
+const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API=(LOCAL&&qs.get('api'))||CONFIG.API_URL;
+const WD=['日','月','火','水','木','金','土'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem('fss_'+k)||'';}catch(e){return '';}},set:(k,v)=>{try{if(v)localStorage.setItem('fss_'+k,v);else localStorage.removeItem('fss_'+k);}catch(e){}}};
+const S={code:ls.get('code'),me:ls.get('me'),role:'',mode:ls.get('mode')||'parent',tab:'games',mid:'',cal:null,D:null,draft:null,reg:null,edit:null,sheet:null,confirm:'',busy:0,err:''};
+
+/* 日付 */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s||'');return m?[+m[1],+m[2],+m[3]]:null;};
+const md=s=>{const a=ymd(s);return a?`${a[1]}月${a[2]}日(${WD[new Date(a[0],a[1]-1,a[2]).getDay()]})`:'';};
+const jst=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(s||'');return m?new Date(Date.UTC(+m[1],m[2]-1,+m[3],m[4]-9,+m[5])):null;};
+const hm=s=>{const m=/(\d{1,2}):(\d{2})$/.exec(s||'');return m?`${+m[1]}:${m[2]}`:'';};
+const dlText=m=>`${md(m.deadline)} ${hm(m.deadline)}`;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const addDays=(s,n)=>{const a=ymd(s);const d=new Date(a[0],a[1]-1,a[2]+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const isOpen=m=>m.state==='受付中'&&!!jst(m.deadline)&&Date.now()<jst(m.deadline).getTime();
+function leftText(m){const t=jst(m.deadline);if(!t)return '';const ms=t-Date.now();if(ms<=0)return '締切済み';const h=Math.floor(ms/36e5);return h<24?`あと${Math.max(h,1)}時間`:`あと${Math.floor(h/24)}日`;}
+
+/* データを引く */
+const F=id=>S.D.families.find(f=>f.id===id);
+const P=id=>S.D.players.find(p=>p.id===id);
+const M=id=>S.D.matches.find(m=>m.id===id);
+const kidsOf=fid=>S.D.players.filter(p=>p.fid===fid);
+const R=mid=>S.D.answers[mid]||{};
+const fname=id=>{const f=F(id);return f?f.name:'（退団）';};
+const pn=id=>{const p=P(id);if(!p)return '（退団）';const f=F(p.fid);return `${f?f.name+' ':''}${p.name}`;};
+const kidsLabel=fid=>kidsOf(fid).map(p=>p.name).join('・');
+const appUrl=()=>S.D.settings.appUrl||location.href.split('#')[0].split('?')[0];
+const admin=()=>S.role==='admin';
+const parentView=()=>!admin()||S.mode==='parent';
+
+function stats(mid){
+ const r=R(mid);let kids=0,seats=0;const pend=[];
+ S.D.families.forEach(f=>{const ks=kidsOf(f.id);const a=r[f.id];if(!a){if(ks.length)pend.push(f);return;}ks.forEach(k=>{if(a.kids&&a.kids[k.id])kids++;});if(a.car&&f.seats>0)seats+=a.seats||f.seats;});
+ return{ans:S.D.families.length-pend.length,total:S.D.families.length,kids,seats,pend};
+}
+
+/* 通信 */
+async function api(action,data){
+ if(!API)throw new Error('アプリのつなぎ先が設定されていません');
+ S.busy++;$('busy').hidden=false;
+ try{
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,code:S.code,fid:S.me==='-'?'':S.me},data||{}))});}
+  catch(e){throw new Error('通信できませんでした。電波のよいところでもう一度ためしてください');}
+  if(!r.ok)throw new Error(`通信に失敗しました（${r.status}）`);
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'うまくいきませんでした');
+  if(j.families){S.D=j;S.role=j.role;}
+  return j;
+ }finally{S.busy--;if(!S.busy)$('busy').hidden=true;}
+}
+async function run(action,data,msg){
+ try{const j=await api(action,data);if(msg)toast(msg);return j;}
+ catch(e){toast(e.message);return null;}
+ finally{render();}
+}
+
+/* 見出し */
+function matchHead(m){
+ const left=leftText(m);
+ const c=m.state==='中止'?'<span class="chip ng">中止</span>':m.state==='確定'?'<span class="chip ok">配車表が出ました</span>':!isOpen(m)?'<span class="chip wa">締切済み</span>':`<span class="chip ${/時間/.test(left)||/あと[0-3]日/.test(left)?'ng':'ok'}">締切 ${dlText(m)}・${left}</span>`;
+ return `<div class="head"><div class="when">${md(m.date)}</div><div class="mt">${esc(m.title)}</div><div class="sub">${m.place?`会場：${esc(m.place)}`:''}${m.place&&m.meet?'／':''}${m.meet?`集合：${esc(m.meet)}`:''}</div>${c}</div>`;
+}
+
+/* はじめの画面 */
+function vLogin(){
+ return `<section class="pad"><h2 style="margin-bottom:8px">はじめに</h2><p>チームの合言葉を入れてください。合言葉は役員さんからのLINEに書いてあります。</p><form id="loginForm"><label class="lab" for="code">合言葉</label><input type="text" id="code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.code)}"><button class="btn" type="submit">はじめる</button></form>${S.err?`<div class="alert ng" style="margin-top:12px">${esc(S.err)}</div>`:''}</section>`;
+}
+function vPick(){
+ const list=S.D.families.map(f=>`<button class="opt" data-pick="${esc(f.id)}"><b>${esc(f.name)}さん</b><span class="sub">${esc(kidsLabel(f.id))}</span></button>`).join('');
+ return `<section class="pad"><h2 style="margin-bottom:6px">ご家庭をえらんでください</h2><p class="note">このスマホが覚えておくので、次からはえらばなくて大丈夫です。</p>${list||'<p class="empty">まだ家庭が登録されていません。役員さんに登録してもらってください。</p>'}${admin()?'<button class="btn sub2" data-pick="-">家庭をえらばずに役員として使う</button>':''}</section>`;
+}
+
+/* 試合 */
+function vGames(){
+ if(!S.cal){const a=ymd((M(S.mid)||{}).date||today());S.cal=[a[0],a[1]];}
+ const[y,m]=S.cal;const first=new Date(y,m-1,1).getDay();const days=new Date(y,m,0).getDate();const t=ymd(today());
+ let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+ for(let d=1;d<=days;d++){
+  const ds=`${y}-${pad(m)}-${pad(d)}`;const mt=S.D.matches.find(x=>x.date===ds);
+  const dw=new Date(y,m-1,d).getDay();const td=t[0]===y&&t[1]===m&&t[2]===d;
+  cells+=mt?`<button class="day game${S.mid===mt.id?' sel':''}" data-m="${esc(mt.id)}" aria-label="${md(mt.date)} ${esc(mt.title)}">${d}</button>`:`<span class="day${td?' today':''}${dw===0?' sun':''}">${d}</span>`;
+ }
+ const from=addDays(today(),-14);
+ const ms=S.D.matches.filter(x=>x.date>=from).sort((a,b)=>a.date<b.date?-1:1);
+ const list=ms.map(mt=>{
+  let chip;
+  if(mt.state==='中止')chip='<span class="chip ng">中止</span>';
+  else if(parentView()){const a=S.me&&S.me!=='-'?R(mt.id)[S.me]:null;chip=mt.state==='確定'?'<span class="chip ok">配車表が出ました</span>':a?'<span class="chip ok">入力済み</span>':isOpen(mt)?`<span class="chip ng">未入力・${leftText(mt)}</span>`:'<span class="chip wa">締切済み</span>';}
+  else{const s=stats(mt.id);chip=`<span class="chip ${s.pend.length?'wa':'ok'}">回答 ${s.ans}/${s.total}家庭</span> <span class="chip ${mt.state==='確定'?'ok':mt.state==='下書き'?'wa':'ok'}">${mt.state==='受付中'?leftText(mt):mt.state==='下書き'?'配車表の確認待ち':'配車確定'}</span>`;}
+  const a=ymd(mt.date);
+  return `<button class="match${S.mid===mt.id?' sel':''}${mt.date<today()?' past':''}" data-m="${esc(mt.id)}"><span class="dt">${a[1]}月<big>${a[2]}</big>${WD[new Date(a[0],a[1]-1,a[2]).getDay()]}</span><span><span class="mt">${esc(mt.title)}</span><br><span class="sub">${esc(mt.place)}</span><br>${chip}</span></button>`;
+ }).join('');
+ const add=parentView()?'':'<button class="btn gr" data-newmatch style="margin-bottom:14px">＋ 試合を追加する</button>';
+ return `<section class="pad"><div class="calhead"><button class="ic" data-cal="-1" aria-label="前の月">‹</button><h2>${y}年${m}月</h2><button class="ic" data-cal="1" aria-label="次の月">›</button></div><div class="cal">${WD.map(w=>`<b>${w}</b>`).join('')}${cells}</div></section><section class="pad" style="padding-top:0"><h3>これからの試合</h3>${add}${list||'<p class="empty">まだ試合が登録されていません。</p>'}</section>`;
+}
+
+/* 保護者の入力 */
+function vInput(){
+ const m=M(S.mid);
+ if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ if(!S.me||S.me==='-')return `${matchHead(m)}<section class="pad"><p>家庭がえらばれていません。</p><button class="btn sub2" data-change>家庭をえらぶ</button></section>`;
+ const f=F(S.me),a=R(m.id)[f.id],ks=kidsOf(f.id);
+ if(m.state==='中止')return `${matchHead(m)}<section class="pad"><div class="alert ng">この試合は中止になりました。</div></section>`;
+ const can=isOpen(m)||admin();
+ if(!can){
+  const sum=a?`${ks.map(k=>`${esc(k.name)}：${a.kids&&a.kids[k.id]?'参加':'休み'}`).join('<br>')}<br>車：${f.seats>0?(a.car?`出せる（${a.seats||f.seats}人）`:'出せない'):'登録なし'}${a.memo?`<br>ひとこと：${esc(a.memo)}`:''}`:'入力しないまま締切になりました。';
+  return `${matchHead(m)}<section class="pad"><div class="box"><h3>送った内容</h3><p>${sum}</p></div><div class="alert wa">締切を過ぎたので、変更は役員さんに連絡してください。</div></section>`;
+ }
+ if(!S.draft||S.draft.mid!==m.id||S.draft.fid!==f.id)S.draft=a?Object.assign(JSON.parse(JSON.stringify(a)),{mid:m.id,fid:f.id}):{mid:m.id,fid:f.id,kids:{},car:f.seats>0?undefined:false,seats:null,memo:''};
+ const d=S.draft;const seats=d.seats||f.seats;
+ const kids=ks.map(k=>{const v=d.kids[k.id];return `<div class="row"><span><b>${esc(k.name)}</b> <span class="sub">${k.grade?k.grade+'年':''}</span></span><span class="seg"><button class="${v===true?'yes':''}" data-kid="${esc(k.id)}" data-v="1" aria-pressed="${v===true}">参加する</button><button class="${v===false?'no':''}" data-kid="${esc(k.id)}" data-v="0" aria-pressed="${v===false}">休む</button></span></div>`;}).join('')||'<p class="empty">選手が登録されていません。役員さんに伝えてください。</p>';
+ let car;
+ if(!(f.seats>0))car=`<p class="note">車は登録されていません。車を出せるときは「登録」で人数を入れてください。</p>`;
+ else{
+  car=`<div class="row"><span><b>この日、車を出せますか</b></span><span class="seg"><button class="${d.car===true?'yes':''}" data-car="1" aria-pressed="${d.car===true}">出せる</button><button class="${d.car===false?'no':''}" data-car="0" aria-pressed="${d.car===false}">出せない</button></span></div>`;
+  if(d.car)car+=`<div class="row"><span><b>乗せられる子どもの人数</b><br><span class="sub">登録：${esc(f.carType||'車')}・${f.seats}人（運転手さんは別）</span></span><span class="step"><button data-step="-1" aria-label="1人へらす">−</button><output>${seats}</output><button data-step="1" aria-label="1人ふやす">＋</button></span></div>`;
+ }
+ const ready=ks.length&&ks.every(k=>typeof d.kids[k.id]==='boolean')&&typeof d.car==='boolean';
+ return `${matchHead(m)}<section class="pad">${!isOpen(m)?'<div class="alert wa">締切後ですが、役員さんなので入力できます。</div>':''}<div class="box"><h3>選手の参加</h3>${kids}</div><div class="box"><h3>車出し</h3>${car}</div><div class="box"><h3>役員さんへひとこと（なくてもOK）</h3><textarea id="memo" maxlength="200" placeholder="例：帰りは少し遅れて迎えに行きます">${esc(d.memo||'')}</textarea></div><button class="btn" data-save ${ready?'':'disabled'}>${a?'この内容に直して送る':'この内容で送る'}</button><p class="note">${a?`送った日時：${esc(a.at)}。`:''}締切（${dlText(m)}）までは何度でも直せます。</p></section>`;
+}
+
+/* LINEに送る文 */
+function lineMsg(m,pend,lack){
+ return `【${md(m.date)} ${m.title}】\n参加と車出しの入力がまだのご家庭があります。締切は${md(m.deadline)}の${hm(m.deadline)}です。\n${pend.map(f=>f.name+'さん').join('・')}、入力をお願いします。`+(lack>0?`\nまた、いまのところ車の席があと${lack}人分たりません。車を出せる方はお願いします。`:'')+`\n▼入力はこちら\n${appUrl()}`;
+}
+function planMsg(m,p){
+ return `【${md(m.date)} ${m.title}】\n配車表ができました。${m.meet?`集合は${m.meet}です。`:''}\n`+p.cars.filter(c=>c.kids.length).map(c=>`■${fname(c.fid)}さんの車：${c.kids.map(k=>(P(k)||{}).name||'?').join('・')}`).join('\n')+(p.short&&p.short.length?`\n■乗る車が決まっていない子：${p.short.map(k=>(P(k)||{}).name||'?').join('・')}`:'')+`\nくわしくはアプリで確認してください。\n${appUrl()}`;
+}
+function lineBox(title,note,text){
+ S.msg=text;
+ return `<div class="box"><h3>${title}</h3><p class="note">${note}</p><div class="line"><div class="bot">送る文（自動で作成・そのまま送れます）</div><div class="bubble">${esc(text).replace(/\n/g,'<br>')}</div></div><a class="btn gr" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">LINEを開いて送る</a><button class="btn sub2" data-copy>文をコピーする</button><p class="note">「LINEを開いて送る」を押すと送り先をえらぶ画面が出ます。いつものグループをえらんで送るだけです。</p></div>`;
+}
+
+/* 役員：集まり */
+function vStatus(){
+ const m=M(S.mid);
+ if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ const s=stats(m.id),r=R(m.id),diff=s.seats-s.kids;
+ const pend=s.pend.length?s.pend.map(f=>`<div class="row"><span><b>${esc(f.name)}さん</b> <span class="sub">${esc(kidsLabel(f.id))}</span></span><span class="chip ng">未入力</span></div>`).join(''):'<p class="empty">全家庭が入力しました。</p>';
+ const all=S.D.families.filter(f=>r[f.id]).map(f=>{const a=r[f.id];const ks=kidsOf(f.id).map(k=>`${esc(k.name)}${a.kids&&a.kids[k.id]?'○':'×'}`).join(' ');const c=f.seats>0?(a.car?`出せる ${a.seats||f.seats}人`:'出せない'):'車なし';return `<tr><td data-l="家庭">${esc(f.name)}さん${a.by?'<br><span class="sub">役員が入力</span>':''}</td><td data-l="参加">${ks}</td><td data-l="車">${c}</td><td data-l="ひとこと">${esc(a.memo||'')}</td></tr>`;}).join('');
+ let act='';
+ if(m.state==='受付中'){
+  act=(s.pend.length||diff<0?lineBox('グループLINEに送るお知らせ',`締切の前日${S.D.settings.ntHour}時ごろ、役員さんにメールでもお知らせが届きます。`,lineMsg(m,s.pend,-diff)):'')+
+   `<button class="btn" data-gen>${S.confirm==='gen'?'もう一度押すと締め切って配車表を作ります':'いま締め切って配車表を作る'}</button><p class="note">押さなくても、締切（${dlText(m)}）になったら自動で作ります。</p>`;
+ }else if(m.state==='下書き')act=`<div class="alert wa">配車表の下書きができています。確認して確定してください。</div><button class="btn gr" data-tab="plan">配車表を見る</button>`;
+ else if(m.state==='確定')act='<div class="alert ok">配車表を確定ずみです。</div>';
+ else act='<div class="alert ng">この試合は中止にしています。</div>';
+ const tools=`<div style="margin-top:14px"><button class="btn sub2" data-editmatch>締切や試合の内容を直す</button>${m.state==='中止'?'<button class="btn sub2" data-state="受付中">中止を取り消す</button>':m.state!=='確定'?`<button class="btn sub2 danger" data-state="中止">${S.confirm==='cancel'?'もう一度押すと中止にします':'この試合を中止にする'}</button>`:''}</div>`;
+ return `${matchHead(m)}<section class="pad"><div class="figs"><div class="fig2"><div class="sub">回答</div><div class="n">${s.ans}<small> / ${s.total}家庭</small></div><div class="meter"><i style="width:${s.total?Math.round(s.ans/s.total*100):0}%"></i></div></div><div class="fig2"><div class="sub">参加する子と席</div><div class="n">${s.kids}<small>人 / ${s.seats}席</small></div><div class="sub" style="color:${diff<0?'var(--ball)':'var(--green)'}">${diff<0?`あと${-diff}席たりません`:`席は足りています（${diff}席あまり）`}</div></div></div><div class="box"><h3>まだ入力していない家庭</h3>${pend}<p class="note">電話などで聞いたときは、上の「変更」でその家庭をえらぶと、役員さんが代わりに入力できます。</p></div>${act}<details class="box"><summary>回答の一覧（${s.ans}家庭）</summary><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>参加</th><th>車</th><th>ひとこと</th></tr></thead><tbody>${all}</tbody></table></div></details>${tools}</section>`;
+}
+
+/* 配車表 */
+function carCard(c,edit,mineFid){
+ const mine=mineFid&&(c.fid===mineFid||c.kids.some(k=>(P(k)||{}).fid===mineFid));
+ const dots=Array.from({length:c.seats},(_,i)=>`<i class="${i<c.kids.length?'f':''}"></i>`).join('');
+ const kids=c.kids.length?c.kids.map(k=>{const p=P(k)||{};const cls=`kid${p.fid===mineFid?' me':''}${p.fid===c.fid?' drv':''}`;return edit?`<button class="${cls}" data-move="${esc(k)}">${esc(pn(k))}</button>`:`<span class="${cls}">${esc(pn(k))}</span>`;}).join(''):'<span class="empty">だれも乗っていません</span>';
+ const f=F(c.fid)||{};
+ return `<div class="car${mine?' mine':''}"><div class="carh"><span><b>${esc(fname(c.fid))}さんの車</b> <span class="sub">${esc(f.carType||'')}${f.carType?'・':''}${c.kids.length}/${c.seats}人</span></span><span class="seats" aria-hidden="true">${dots}</span></div><div class="kids">${kids}</div></div>`;
+}
+function vPlan(){
+ const m=M(S.mid);
+ if(!m)return '<section class="pad"><p class="empty">「試合」から日にちをえらんでください。</p></section>';
+ const p=m.plan,fixed=m.state==='確定';
+ if(m.state==='中止')return `${matchHead(m)}<section class="pad"><div class="alert ng">この試合は中止になりました。</div></section>`;
+ if(parentView()){
+  if(!p||!fixed)return `${matchHead(m)}<section class="pad"><div class="box"><h3>配車表はまだです</h3><p class="note">締切（${dlText(m)}）のあと、役員さんが確定したらここに出ます。グループLINEでもお知らせします。</p></div></section>`;
+  const f=S.me&&S.me!=='-'?F(S.me):null;
+  let my='';
+  if(f){
+   const lines=kidsOf(f.id).map(k=>{const c=p.cars.find(c=>c.kids.includes(k.id));if(c)return c.fid===f.id?`${esc(k.name)}は<b>おうちの車</b>`:`${esc(k.name)}は<b>${esc(fname(c.fid))}さんの車</b>`;if((p.short||[]).includes(k.id))return `${esc(k.name)}は<b>乗る車を役員さんが調整中</b>`;return `${esc(k.name)}は今回お休み`;}).join('<br>');
+   const myCar=p.cars.find(c=>c.fid===f.id&&c.kids.length);
+   my=`<div class="mybox"><div class="sub">${esc(f.name)}さんのご家庭</div>${lines}${myCar?`<br><span class="sub">あなたの車に乗る子：${myCar.kids.map(k=>esc(pn(k))).join('、')}</span>`:''}</div>`;
+  }
+  return `${matchHead(m)}<section class="pad">${my}${m.meet?`<p class="note">集合：${esc(m.meet)}</p>`:''}${p.cars.filter(c=>c.kids.length).map(c=>carCard(c,false,f&&f.id)).join('')}</section>`;
+ }
+ if(!p)return `${matchHead(m)}<section class="pad"><div class="box"><h3>配車表はまだ作っていません</h3><p class="note">締切（${dlText(m)}）になったら自動で作ります。「集まり」から先に作ることもできます。</p></div></section>`;
+ const s=stats(m.id);
+ const warn=(p.short&&p.short.length?`<div class="alert ng">席が足りません：${p.short.map(k=>esc(pn(k))).join('、')}<br>下の予備の車を足すか、グループLINEで車を出せる人を募集してください。</div>`:'')+(s.pend.length?`<div class="alert wa">未入力の${s.pend.length}家庭（${s.pend.map(f=>esc(f.name)).join('・')}さん）は数に入っていません。</div>`:'');
+ const spare=(p.spare||[]).length?`<div class="box"><h3>予備の車（今回はお休み）</h3><p class="note">今季の車出し回数が多い家庭は予備にしています。席を増やしたいときは足してください。</p>${fixed?`<p>${p.spare.map(id=>esc(fname(id))+'さん').join('・')}</p>`:p.spare.map(id=>`<button class="opt" data-add="${esc(id)}"><b>＋ ${esc(fname(id))}さんの車を使う</b><span class="sub">${seatOf(m.id,id)}人乗れる</span></button>`).join('')}</div>`:'';
+ const foot=fixed?`${lineBox('グループLINEに配車表を送る','配車表がそのまま文になっています。アプリを開かない人にも伝わります。',planMsg(m,p))}<button class="btn sub2" data-unfix>確定を取り消して直す</button>`:`<button class="btn gr" data-fix>この配車表で確定する</button><button class="btn sub2" data-gen>${S.confirm==='gen'?'もう一度押すと作り直します（手で直した分は消えます）':'はじめから作り直す'}</button>`;
+ return `${matchHead(m)}<section class="pad">${fixed?'<div class="alert ok">確定ずみ。保護者の画面で見られます。</div>':'<p class="note">子どもの名前を押すと、ほかの車に移せます。点線のわくは運転手さんの子です。</p>'}${warn}${p.cars.map(c=>carCard(c,!fixed,null)).join('')}${spare}${foot}</section>`;
+}
+function seatOf(mid,fid){const a=R(mid)[fid];const f=F(fid)||{};return (a&&a.seats)||f.seats||1;}
+
+/* 登録 */
+function vReg(){
+ const out=`<button class="link" data-logout>合言葉を入れなおす</button>`;
+ if(!parentView()){
+  const rows=S.D.families.map(f=>`<tr><td data-l="家庭">${esc(f.name)}さん</td><td data-l="子ども">${kidsOf(f.id).map(k=>`${esc(k.name)}${k.grade?`(${k.grade}年)`:''}`).join('・')}</td><td data-l="車" class="num">${f.seats>0?`${esc(f.carType||'車')} ${f.seats}人`:'なし'}</td><td data-l="車出し" class="num">${f.count}回</td><td data-l=""><button class="link" data-editfam="${esc(f.id)}">直す</button></td></tr>`).join('');
+  const st=S.D.settings;
+  return `<section class="pad"><h2 style="margin-bottom:12px">家庭の登録</h2><button class="btn gr" data-editfam="" style="margin-bottom:12px">＋ 家庭を追加する</button><div class="scroll"><table class="stack"><thead><tr><th>家庭</th><th>子ども</th><th>車</th><th>車出し</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">乗れる人数は運転手さんを除いた子どもの人数です。車出しの回数は確定のたびに数えます。</p></section><section class="pad"><h2 style="margin-bottom:8px">決まりごと</h2><div class="box"><div class="row"><span>ふだんの締切</span><b>試合の${st.dlDays}日前の${st.dlHour}時</b></div><div class="row"><span>お知らせメール</span><b>締切の${st.ntDays}日前の${st.ntHour}時</b></div><div class="row"><span>メールの宛先</span><b>${esc(st.adminMail||'未設定')}</b></div></div><button class="btn sub2" data-editset>決まりごとを直す</button>${out}</section>`;
+ }
+ if(!S.me||S.me==='-')return `<section class="pad"><p>家庭がえらばれていません。</p><button class="btn sub2" data-change>家庭をえらぶ</button>${out}</section>`;
+ const f=F(S.me);
+ if(!S.reg||S.reg.fid!==f.id)S.reg={fid:f.id,has:f.seats>0,type:f.carType||'',seats:f.seats||4};
+ const g=S.reg;
+ return `<section class="pad"><h2 style="margin-bottom:12px">${esc(f.name)}さんの登録</h2><div class="box"><h3>選手</h3>${kidsOf(f.id).map(k=>`<div class="row"><b>${esc(k.name)}</b><span class="sub">${k.grade?k.grade+'年':''}</span></div>`).join('')||'<p class="empty">まだ登録がありません</p>'}<p class="note">選手の追加・変更は役員さんにお願いします。</p></div><div class="box"><h3>車</h3><div class="row"><span><b>車を出すことがある</b></span><span class="seg"><button class="${g.has?'yes':''}" data-has="1" aria-pressed="${g.has}">ある</button><button class="${!g.has?'no':''}" data-has="0" aria-pressed="${!g.has}">ない</button></span></div>${g.has?`<div class="row" style="display:block"><label class="lab" for="ctype">車の種類</label><input type="text" id="ctype" maxlength="30" value="${esc(g.type)}" placeholder="例：ミニバン"></div><div class="row"><span><b>乗せられる子どもの人数</b><br><span class="sub">運転手さんは別。チャイルドシートの席も考えて</span></span><span class="step"><button data-rstep="-1" aria-label="1人へらす">−</button><output>${g.seats}</output><button data-rstep="1" aria-label="1人ふやす">＋</button></span></div>`:''}</div><button class="btn" data-regsave>登録を保存する</button><p class="note">ここで登録した人数が、試合ごとの入力に自動で入ります。</p>${out}</section>`;
+}
+
+/* 役員の入力フォーム */
+function vEdit(){
+ const e=S.edit;
+ if(e.type==='match'){
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'試合の内容を直す':'試合を追加する'}</h2><label class="lab" for="f_date">日付</label><input type="date" id="f_date" data-f="date" value="${esc(e.date)}"><label class="lab" for="f_title">試合名</label><input type="text" id="f_title" data-f="title" maxlength="60" value="${esc(e.title)}" placeholder="例：冬季リーグ 第3戦"><label class="lab" for="f_place">会場</label><input type="text" id="f_place" data-f="place" maxlength="60" value="${esc(e.place)}" placeholder="例：中央公園グラウンド"><label class="lab" for="f_meet">集合</label><input type="text" id="f_meet" data-f="meet" maxlength="60" value="${esc(e.meet)}" placeholder="例：8:00 学校の正門"><div class="box" style="margin-top:14px"><h3>締切</h3><div class="two"><div><label class="lab" for="f_dld">日</label><input type="date" id="f_dld" data-f="dlDate" value="${esc(e.dlDate)}"></div><div><label class="lab" for="f_dlt">時刻</label><input type="time" id="f_dlt" data-f="dlTime" value="${esc(e.dlTime)}"></div></div><p class="note">日付を入れると、ふだんの決まり（試合の${S.D.settings.dlDays}日前の${S.D.settings.dlHour}時）が自動で入ります。試合ごとに変えられます。</p>${e.id?'<button class="btn sub2" data-extend>締切を1日のばす</button>':''}</div><button class="btn" data-savematch>保存する</button><button class="btn sub2" data-cancel>やめる</button></section>`;
+ }
+ if(e.type==='family'){
+  const kids=e.kids.map((k,i)=>`<div class="kidrow"><input type="text" data-kf="name" data-ki="${i}" maxlength="20" value="${esc(k.name)}" placeholder="下の名前" aria-label="子どもの名前"><select class="in" data-kf="grade" data-ki="${i}" aria-label="学年">${[0,1,2,3,4,5,6].map(g=>`<option value="${g}"${+k.grade===g?' selected':''}>${g?g+'年':'学年'}</option>`).join('')}</select><button data-kdel="${i}" aria-label="この子を外す">×</button></div>`).join('');
+  return `<section class="pad"><h2 style="margin-bottom:8px">${e.id?'家庭を直す':'家庭を追加する'}</h2><label class="lab" for="f_name">名字</label><input type="text" id="f_name" data-f="name" maxlength="20" value="${esc(e.name)}" placeholder="例：佐々木"><div class="box" style="margin-top:14px"><h3>子ども</h3>${kids}<button class="btn sub2" data-kadd>＋ 子どもを足す</button></div><div class="box"><h3>車</h3><div class="row"><span><b>車を出すことがある</b></span><span class="seg"><button class="${e.has?'yes':''}" data-fhas="1">ある</button><button class="${!e.has?'no':''}" data-fhas="0">ない</button></span></div>${e.has?`<label class="lab" for="f_ct">車の種類</label><input type="text" id="f_ct" data-f="carType" maxlength="30" value="${esc(e.carType)}" placeholder="例：ミニバン"><div class="row"><b>乗せられる子どもの人数</b><span class="step"><button data-fstep="-1" aria-label="1人へらす">−</button><output>${e.seats}</output><button data-fstep="1" aria-label="1人ふやす">＋</button></span></div>`:''}</div><button class="btn" data-savefam>保存する</button><button class="btn sub2" data-cancel>やめる</button>${e.id?`<button class="btn sub2 danger" data-delfam>${S.confirm==='delfam'?'もう一度押すと退団にします':'退団にする（一覧から外す）'}</button>`:''}</section>`;
+ }
+ const opt=(n,sel,lo,hi,unit)=>{let s='';for(let i=lo;i<=hi;i++)s+=`<option value="${i}"${+sel===i?' selected':''}>${i}${unit}</option>`;return s;};
+ return `<section class="pad"><h2 style="margin-bottom:8px">決まりごとを直す</h2><div class="box"><h3>ふだんの締切</h3><div class="two"><div><label class="lab" for="s1">試合の</label><select class="in" id="s1" data-f="dlDays">${opt(0,e.dlDays,0,14,'日前')}</select></div><div><label class="lab" for="s2">時刻</label><select class="in" id="s2" data-f="dlHour">${opt(0,e.dlHour,0,23,'時')}</select></div></div></div><div class="box"><h3>役員さんへのお知らせメール</h3><div class="two"><div><label class="lab" for="s3">締切の</label><select class="in" id="s3" data-f="ntDays">${opt(0,e.ntDays,0,7,'日前')}</select></div><div><label class="lab" for="s4">時刻</label><select class="in" id="s4" data-f="ntHour">${opt(0,e.ntHour,0,23,'時')}</select></div></div><label class="lab" for="s5">メールの宛先（複数はカンマで区切る）</label><input type="email" id="s5" data-f="adminMail" multiple value="${esc(e.adminMail)}"><label class="lab" for="s6">アプリのURL（LINEの文に入ります）</label><input type="url" id="s6" data-f="appUrl" value="${esc(e.appUrl)}"></div><button class="btn" data-saveset>保存する</button><button class="btn sub2" data-cancel>やめる</button></section>`;
+}
+
+/* 全体を描く */
+const ICONS={games:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',input:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',status:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',plan:'<path d="M3 14l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',reg:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+function pickMatch(){
+ if(S.mid&&M(S.mid))return;
+ const t=today();const up=S.D.matches.filter(m=>m.date>=t&&m.state!=='中止').sort((a,b)=>a.date<b.date?-1:1);
+ S.mid=(up[0]||S.D.matches[S.D.matches.length-1]||{}).id||'';
+}
+function render(){
+ const main=$('main');
+ if(!API){$('main').innerHTML='<section class="pad"><div class="alert wa">このアプリはまだ準備中です（つなぎ先が設定されていません）。</div></section>';return;}
+ if(!S.D){$('modes').hidden=true;$('who').hidden=true;$('tabs').hidden=true;main.innerHTML=vLogin();return;}
+ $('team').textContent=S.D.settings.team||'古田スマイルスパークス';
+ if(S.me&&S.me!=='-'&&!F(S.me)){S.me='';ls.set('me','');}
+ if(S.me==='-'&&!admin()){S.me='';ls.set('me','');}
+ if(!admin())S.mode='parent';
+ if(S.me==='-')S.mode='admin';
+ if(!S.me){$('modes').hidden=true;$('who').hidden=true;$('tabs').hidden=true;main.innerHTML=vPick();return;}
+ pickMatch();
+ $('modes').hidden=!admin()||S.me==='-';
+ document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+ $('who').hidden=false;$('whoName').textContent=S.me==='-'?'役員として使用中':`${fname(S.me)}さんのご家庭`;
+ if(parentView()&&S.tab==='status')S.tab='input';
+ if(!parentView()&&S.tab==='input')S.tab='status';
+ const tabs=parentView()?[['games','試合'],['input','入力'],['plan','配車表'],['reg','登録']]:[['games','試合'],['status','集まり'],['plan','配車表'],['reg','登録']];
+ const unans=parentView()&&S.D.matches.some(m=>isOpen(m)&&!R(m.id)[S.me]);
+ $('tabs').hidden=false;
+ $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k&&!S.edit?'on':''}" ${S.tab===k?'aria-current="page"':''}><span class="${k==='input'&&unans?'dot':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>${l}</button>`).join('');
+ let html=S.edit?vEdit():{games:vGames,input:vInput,status:vStatus,plan:vPlan,reg:vReg}[S.tab]();
+ if(S.sheet){const m=M(S.mid),p=m&&m.plan;
+  if(p){const cur=p.cars.find(c=>c.kids.includes(S.sheet));
+   html+=`<div class="sheet" data-close><div><h3>${esc(pn(S.sheet))} をどの車に？</h3>${p.cars.map((c,i)=>{const free=c.seats-c.kids.length;const here=c===cur;return `<button class="opt" data-to="${i}" ${!here&&free<1?'disabled':''}><b>${esc(fname(c.fid))}さんの車</b><span class="sub">${here?'いまここ':free<1?'満席':`あと${free}席`}</span></button>`;}).join('')}${(p.spare||[]).map(id=>`<button class="opt" data-addto="${esc(id)}"><b>＋ 予備の${esc(fname(id))}さんの車に乗せる</b><span class="sub">${seatOf(m.id,id)}人乗れる</span></button>`).join('')}<button class="opt" data-toshort><b>乗る車を決めずにおく</b><span class="sub">席が足りない子</span></button><button class="btn sub2" data-close>やめる</button></div></div>`;}
+ }
+ main.innerHTML=html;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600);}
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* 操作 */
+$('app').addEventListener('submit',async e=>{
+ if(e.target.id!=='loginForm')return;
+ e.preventDefault();
+ S.code=$('code').value.trim();S.err='';
+ if(!S.code){S.err='合言葉を入れてください';render();return;}
+ try{await api('load');ls.set('code',S.code);if(location.hash.startsWith('#match-'))S.mid=location.hash.slice(7);}
+ catch(err){S.err=err.message;S.D=null;}
+ render();
+});
+$('app').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='memo'&&S.draft)S.draft.memo=t.value;
+ if(t.id==='ctype'&&S.reg)S.reg.type=t.value;
+ if(t.dataset.f&&S.edit){
+  S.edit[t.dataset.f]=t.value;
+  if(t.dataset.f==='dlDate'||t.dataset.f==='dlTime')S.edit.dlTouched=true;
+  if(t.dataset.f==='date'&&t.value&&!S.edit.dlTouched){S.edit.dlDate=addDays(t.value,-S.D.settings.dlDays);S.edit.dlTime=`${pad(S.D.settings.dlHour)}:00`;$('f_dld').value=S.edit.dlDate;$('f_dlt').value=S.edit.dlTime;}
+ }
+ if(t.dataset.kf&&S.edit)S.edit.kids[+t.dataset.ki][t.dataset.kf]=t.value;
+});
+$('app').addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.f&&S.edit)S.edit[t.dataset.f]=t.value;if(t.tagName==='SELECT'&&t.dataset.kf&&S.edit)S.edit.kids[+t.dataset.ki].grade=t.value;});
+$('app').addEventListener('click',async e=>{
+ const b=e.target.closest('button,[data-close]');if(!b||b.disabled)return;const ds=b.dataset;
+ const wasConfirm=S.confirm;
+ if(!('gen' in ds)&&!('state' in ds)&&!('delfam' in ds))S.confirm='';
+ if('close' in ds){if(e.target===b||b.tagName==='BUTTON'){S.sheet=null;render();}return;}
+ if(ds.mode){S.mode=ds.mode;ls.set('mode',S.mode);S.draft=null;S.edit=null;render();return;}
+ if(ds.tab){S.tab=ds.tab;S.draft=null;S.reg=null;S.edit=null;render();scrollTo(0,0);return;}
+ if('pick' in ds){S.me=ds.pick;ls.set('me',S.me);S.draft=null;S.reg=null;S.tab='games';await run('load');return;}
+ if('change' in ds){S.me='';ls.set('me','');S.edit=null;render();return;}
+ if('logout' in ds){S.code='';S.me='';S.D=null;ls.set('code','');ls.set('me','');render();return;}
+ if(ds.m){S.mid=ds.m;S.draft=null;S.edit=null;S.tab=parentView()?'input':'status';render();scrollTo(0,0);return;}
+ if(ds.cal){let[y,m]=S.cal;m+=+ds.cal;if(m<1){m=12;y--;}if(m>12){m=1;y++;}S.cal=[y,m];render();return;}
+ if(ds.kid){S.draft.kids[ds.kid]=ds.v==='1';render();return;}
+ if(ds.car){S.draft.car=ds.car==='1';render();return;}
+ if(ds.step){const f=F(S.me);S.draft.seats=Math.max(1,Math.min(9,(S.draft.seats||f.seats)+ +ds.step));render();return;}
+ if('save' in ds){const d=S.draft;const j=await run('answer',{mid:d.mid,kids:d.kids,car:d.car,seats:d.seats,memo:d.memo||''},'送りました。締切までは直せます');if(j){S.draft=null;render();}return;}
+ if('gen' in ds){const m=M(S.mid);const need=m.state==='受付中'||!!m.plan;if(need&&wasConfirm!=='gen'){S.confirm='gen';render();return;}S.confirm='';const j=await run('build',{mid:S.mid},'配車表の下書きができました');if(j){S.tab='plan';render();}return;}
+ if('fix' in ds){await run('fix',{mid:S.mid},'確定しました。下のボタンでLINEに送れます');return;}
+ if('unfix' in ds){await run('unfix',{mid:S.mid},'確定を取り消しました');return;}
+ if(ds.state){if(ds.state==='中止'&&wasConfirm!=='cancel'){S.confirm='cancel';render();return;}S.confirm='';await run('setState',{mid:S.mid,state:ds.state},ds.state==='中止'?'中止にしました':'受付にもどしました');return;}
+ if(ds.move){S.sheet=ds.move;render();return;}
+ if(ds.to||'addto' in ds||'toshort' in ds){
+  const m=M(S.mid);const p=clone(m.plan);const k=S.sheet;S.sheet=null;
+  p.cars.forEach(c=>{c.kids=c.kids.filter(x=>x!==k);});p.short=(p.short||[]).filter(x=>x!==k);
+  if(ds.to)p.cars[+ds.to].kids.push(k);
+  else if('toshort' in ds)p.short.push(k);
+  else{const id=ds.addto;p.spare=(p.spare||[]).filter(x=>x!==id);p.cars.push({fid:id,seats:seatOf(m.id,id),kids:[k]});}
+  await run('savePlan',{mid:S.mid,plan:p});return;
+ }
+ if(ds.add){const m=M(S.mid);const p=clone(m.plan);p.spare=(p.spare||[]).filter(x=>x!==ds.add);p.cars.push({fid:ds.add,seats:seatOf(m.id,ds.add),kids:[]});await run('savePlan',{mid:S.mid,plan:p},`${fname(ds.add)}さんの車を足しました`);return;}
+ if('copy' in ds){const t=S.msg||'';try{navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした'));}catch(err){toast('コピーできませんでした');}return;}
+ if(ds.has){S.reg.has=ds.has==='1';render();return;}
+ if(ds.rstep){S.reg.seats=Math.max(1,Math.min(9,S.reg.seats+ +ds.rstep));render();return;}
+ if('regsave' in ds){const g=S.reg;const j=await run('saveCar',{fid:S.me,carType:g.has?g.type:'',seats:g.has?g.seats:0},'登録を保存しました');if(j){S.reg=null;render();}return;}
+ /* 役員のフォーム */
+ if('newmatch' in ds){const st=S.D.settings;S.edit={type:'match',id:'',date:'',title:'',place:'',meet:'',dlDate:'',dlTime:`${pad(st.dlHour)}:00`,dlTouched:false};render();scrollTo(0,0);return;}
+ if('editmatch' in ds){const m=M(S.mid);S.edit={type:'match',id:m.id,date:m.date,title:m.title,place:m.place,meet:m.meet,dlDate:m.deadline.slice(0,10),dlTime:m.deadline.slice(11,16),dlTouched:true};render();scrollTo(0,0);return;}
+ if('extend' in ds){if(S.edit.dlDate){S.edit.dlDate=addDays(S.edit.dlDate,1);S.edit.dlTouched=true;render();toast('締切を1日のばしました。保存を押してください');}return;}
+ if('savematch' in ds){const e2=S.edit;if(!e2.date||!e2.title.trim()||!e2.dlDate||!e2.dlTime){toast('日付・試合名・締切を入れてください');return;}const j=await run('saveMatch',{match:{id:e2.id,date:e2.date,title:e2.title,place:e2.place,meet:e2.meet,deadline:`${e2.dlDate} ${e2.dlTime}`}},'保存しました');if(j){S.edit=null;S.mid=j.id||S.mid;const a=ymd(e2.date);S.cal=[a[0],a[1]];S.tab='status';render();}return;}
+ if('cancel' in ds){S.edit=null;render();return;}
+ if('editfam' in ds){const f=ds.editfam?F(ds.editfam):null;S.edit={type:'family',id:f?f.id:'',name:f?f.name:'',has:f?f.seats>0:false,carType:f?f.carType:'',seats:f&&f.seats>0?f.seats:4,kids:f?kidsOf(f.id).map(k=>({id:k.id,name:k.name,grade:k.grade})):[{id:'',name:'',grade:0}]};render();scrollTo(0,0);return;}
+ if('kadd' in ds){S.edit.kids.push({id:'',name:'',grade:0});render();return;}
+ if(ds.kdel){S.edit.kids.splice(+ds.kdel,1);render();return;}
+ if(ds.fhas){S.edit.has=ds.fhas==='1';render();return;}
+ if(ds.fstep){S.edit.seats=Math.max(1,Math.min(9,S.edit.seats+ +ds.fstep));render();return;}
+ if('savefam' in ds){const e2=S.edit;if(!e2.name.trim()){toast('名字を入れてください');return;}const j=await run('saveFamily',{family:{id:e2.id,name:e2.name,carType:e2.has?e2.carType:'',seats:e2.has?e2.seats:0},players:e2.kids.filter(k=>k.name.trim())},'保存しました');if(j){S.edit=null;render();}return;}
+ if('delfam' in ds){if(wasConfirm!=='delfam'){S.confirm='delfam';render();return;}S.confirm='';const j=await run('removeFamily',{id:S.edit.id},'退団にしました');if(j){S.edit=null;render();}return;}
+ if('editset' in ds){const st=S.D.settings;S.edit={type:'settings',dlDays:st.dlDays,dlHour:st.dlHour,ntDays:st.ntDays,ntHour:st.ntHour,adminMail:st.adminMail||'',appUrl:st.appUrl||''};render();scrollTo(0,0);return;}
+ if('saveset' in ds){const e2=S.edit;const j=await run('saveSettings',{settings:{dlDays:+e2.dlDays,dlHour:+e2.dlHour,ntDays:+e2.ntDays,ntHour:+e2.ntHour,adminMail:e2.adminMail,appUrl:e2.appUrl}},'保存しました');if(j){S.edit=null;render();}return;}
+ if(wasConfirm!==S.confirm)render();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.D&&!S.busy&&!S.edit&&!S.draft)api('load').then(render).catch(()=>{});});
+
+/* はじまり */
+if(location.hash.startsWith('#match-'))S.mid=location.hash.slice(7);
+if(API&&S.code){api('load').then(render).catch(e=>{S.err=e.message;S.D=null;render();});}
+else render();
+}
+</script>
+</body>
+</html>
